@@ -71,6 +71,23 @@ npm run test       # 运行单元测试
 npm run build:lib  # 构建库产物（ESM / UMD / CSS / d.ts）
 ```
 
+## 组件开发规范（尺寸与布局）
+
+基础控件（Input / Select / Textarea / DatePicker / TimePicker / Cascader / InputNumber 等）必须遵循：
+
+1. **默认 `width: 100%`**，由父容器决定实际宽度；不要写死 `width: 300px`
+2. **不设置默认 `max-width`**。需要限宽时用可覆盖的 CSS 变量，例如：
+   ```css
+   .k-input { max-width: var(--k-input-max-width, none); }
+   ```
+   使用方传 `--k-input-max-width: 300px` 即可限宽；不用时应铺满容器
+3. **不写死 `height`**，尺寸统一走 `size`（`small | default | large`），高度由 design token 决定
+4. 业务侧不要在页面 CSS 里覆盖 `height` / `max-width` —— 需要更大就调 `size`，需要更宽就交给布局容器
+5. 新增控件请补一条"宽容器"示例（放在 300px 以上宽度和栅格列中验证不截断）
+
+> 背景：v0.3.2 修复了 Input/Select/Textarea/DatePicker/DateTimePicker/TimePicker/TimeSelect
+> 默认 `max-width` 写死（300/400/240/220px）导致宽容器内控件被截断的问题。
+
 ## 开源协议
 
 [MIT](./LICENSE)
