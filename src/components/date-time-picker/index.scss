@@ -1,7 +1,7 @@
 .k-date-time-picker {
   display: inline-flex;
   width: 100%;
-  max-width: 240px;
+  max-width: var(--k-date-time-picker-max-width, none);
 
   &.is-disabled {
     cursor: not-allowed;

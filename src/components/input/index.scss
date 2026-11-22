@@ -6,7 +6,7 @@
     display: inline-flex;
     align-items: center;
     width: 100%;
-    max-width: var(--k-input-max-width, 300px);
+    max-width: var(--k-input-max-width, none);
     height: 32px;
     font-size: 14px;
     border: 1px solid var(--k-color-border);
@@ -159,7 +159,7 @@
     position: relative;
     display: inline-block;
     width: 100%;
-    max-width: var(--k-textarea-max-width, 400px);
+    max-width: var(--k-textarea-max-width, none);
     font-size: 14px;
   
     &__inner {

@@ -7,7 +7,7 @@
   position: relative;
   display: inline-flex;
   width: 100%;
-  max-width: var(--k-input-max-width, 300px);
+  max-width: var(--k-input-max-width, none);
   cursor: pointer; /* Indicate clickable dropdown toggle */
   /* 
   KInput can handle most styling, we just need to:
