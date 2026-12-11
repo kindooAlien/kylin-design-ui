@@ -256,6 +256,8 @@ export default defineComponent({
     }, { deep: true });
 
     let observer: MutationObserver | null = null;
+    /** 视口变化重定位的 rAF 句柄（合并同一帧内的多次调用） */
+    let viewportRaf = 0;
 
     // 首次挂载时如果 visible 为 true，也需要定位
     onMounted(() => {
@@ -283,6 +285,7 @@ export default defineComponent({
     });
 
     onBeforeUnmount(() => {
+      if (viewportRaf) cancelAnimationFrame(viewportRaf);
       document.removeEventListener("pointerdown", handlePointerDown, true);
       window.removeEventListener("resize", handleViewportChange);
       if (props.scrollFollow) {
@@ -310,7 +313,12 @@ export default defineComponent({
     /* ===================== resize / scroll ===================== */
 
     const handleViewportChange = () => {
-      if (props.visible) calcPosition();
+      if (!props.visible || viewportRaf) return;
+      /* 滚动 / resize 一帧内可能触发很多次，用 rAF 合并成一次重算，避免滚动时反复强制布局 */
+      viewportRaf = requestAnimationFrame(() => {
+        viewportRaf = 0;
+        if (props.visible) calcPosition();
+      });
     };
 
     /* ===================== 面板样式 ===================== */
