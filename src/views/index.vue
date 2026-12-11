@@ -188,6 +188,11 @@ const components = [
     desc: '大图预览、加载失败占位、懒加载。',
   },
   {
+    path: '/waterfall',
+    name: 'Waterfall 瀑布流',
+    desc: '按图片比例自动排列的多列布局，最短列优先、响应式列数与位置过渡。',
+  },
+  {
     path: '/grid',
     name: 'Grid 网格',
     desc: '24 栅格系统，row/col 响应式布局与间距。',

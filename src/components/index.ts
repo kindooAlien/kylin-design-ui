@@ -39,6 +39,7 @@ import KCardRaw from './card/index'
 import KIconRaw from './icon/index'
 import KImageRaw from './image/index'
 import KImageViewerRaw from './image-viewer/index'
+import KWaterfallRaw from './waterfall/index'
 import KInfoPopoverRaw from './info-popover/index'
 import KTagRaw from './tag/index'
 import KPaginationRaw from './pagination/index'
@@ -122,6 +123,7 @@ export const KCard = withInstall(KCardRaw)
 export const KIcon = withInstall(KIconRaw)
 export const KImage = withInstall(KImageRaw)
 export const KImageViewer = withInstall(KImageViewerRaw)
+export const KWaterfall = withInstall(KWaterfallRaw)
 export const KInfoPopover = withInstall(KInfoPopoverRaw, 'KInfoPopover')
 export const KTag = withInstall(KTagRaw)
 export const KPagination = withInstall(KPaginationRaw, 'KPagination')
@@ -197,7 +199,7 @@ const KylinUI = {
   install(app: import('vue').App) {
     const components = [
       KAlert, KAvatar, AvatarGroup, KBadge, KBreadcrumb,
-      KButton, KButtonGroup, KCard, KIcon, KImage, KImageViewer,
+      KButton, KButtonGroup, KCard, KIcon, KImage, KImageViewer, KWaterfall,
       KInfoPopover, KTag, KPagination,
       KContainer, KHeader, KAside, KMain, KFooter,
       KMenu, KDropdown, KTab, KPageHeader, KSteps,

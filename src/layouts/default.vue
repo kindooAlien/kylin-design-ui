@@ -87,6 +87,7 @@ const menuItems: MenuItem[] = [
       { id: 'progress', label: 'Progress 进度条', path: '/progress' },
       { id: 'card', label: 'Card 卡片', path: '/card' },
       { id: 'image', label: 'Image 图片', path: '/image' },
+      { id: 'waterfall', label: 'Waterfall 瀑布流', path: '/waterfall' },
       { id: 'tree', label: 'Tree 树形控件', path: '/tree' },
       { id: 'rate', label: 'Rate 评分', path: '/rate' },
       { id: 'slider', label: 'Slider 滑动输入条', path: '/slider' },

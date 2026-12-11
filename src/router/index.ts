@@ -50,6 +50,7 @@ import CollapseDemo from '@/views/collapse/index.vue'
 import DescriptionsDemo from '@/views/descriptions/index.vue'
 import InputNumberDemo from '@/views/input-number/index.vue'
 import ImageDemo from '@/views/image/index.vue'
+import WaterfallDemo from '@/views/waterfall/index.vue'
 import PageHeaderDemo from '@/views/page-header/index.vue'
 import UploadDemo from '@/views/upload/index.vue'
 import FormDemo from '@/views/form/index.vue'
@@ -114,6 +115,7 @@ const router = createRouter({
         { path: 'descriptions', name: 'descriptions', component: DescriptionsDemo },
 { path: 'input-number', name: 'input-number', component: InputNumberDemo },
 { path: 'image', name: 'image', component: ImageDemo },
+{ path: 'waterfall', name: 'waterfall', component: WaterfallDemo },
 { path: 'page-header', name: 'page-header', component: PageHeaderDemo },
 { path: 'upload', name: 'upload', component: UploadDemo },
 { path: 'form', name: 'form', component: FormDemo },

@@ -1,0 +1,50 @@
+/* ======================================
+   KWaterfall 瀑布流
+   绝对定位 + 最短列优先：位置由 JS 算好写进 transform，宽度由容器上的
+   --k-waterfall-col-width 统一下发，卡片本身不参与布局计算（脱离文档流）。
+   ====================================== */
+.k-waterfall {
+  position: relative;
+  width: 100%;
+  /* 过渡期间容器高度由 JS 同步写入，这里只兜底避免高度塌陷 */
+  min-height: 1px;
+
+  &__item {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--k-waterfall-col-width, 100%);
+    /* 只过渡 transform / opacity：两者都在合成层完成，不触发布局与重绘 */
+    transition-property: transform, opacity;
+    transition-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+    will-change: transform;
+  }
+
+  &__card {
+    overflow: hidden;
+    background: var(--k-color-bg);
+    border: 1px solid var(--k-color-border);
+    border-radius: var(--k-border-radius);
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+
+    /* 图片交给 KImage：占位微光、懒加载、失败兜底都在组件内部实现，
+       这里只需要把它从 inline-block 改成块级，消除行内基线缝隙 */
+    .k-waterfall__img {
+      display: block;
+      width: 100%;
+    }
+
+    &:hover {
+      border-color: var(--k-color-primary-light);
+      box-shadow: var(--k-shadow-subtle);
+    }
+  }
+
+  &__title {
+    padding: 8px 12px;
+    font-size: var(--k-font-size);
+    line-height: 20px;
+    color: var(--k-color-text);
+    border-top: 1px solid var(--k-color-border);
+  }
+}
