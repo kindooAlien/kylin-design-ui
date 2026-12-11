@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref } from "vue"
 import DemoBlock from '@/components/demo-block.vue'
 import BasicTable from './demos/BasicTable.vue'
 import basicTableCode from './demos/BasicTable.vue?raw'
@@ -61,13 +62,22 @@ import treeTableDemoCode from './demos/TreeTableDemo.vue?raw'
 import VirtualScrollTable from './demos/VirtualScrollTable.vue'
 import virtualScrollTableCode from './demos/VirtualScrollTable.vue?raw'
 import APITable from '@/components/api-table/index.vue'
+import KTab from '@/components/tab/index'
+import KTabPane from '@/components/tab/pane'
+import DocCode from '@/components/doc-code.vue'
+import { codeVirtual, codeFixed, codeWidth, codeCompose, codeSort } from './impl-snippets'
 import { apiProps, apiEvents, apiSlots } from './api-data'
+
+/** 内容区两个页签：用例（默认）/ 实现原理 */
+const tab = ref("demo")
 </script>
 
 <template>
   <section class="index">
     <h1>Table 组件用例</h1>
     <p>基于 admin-school-dashboard 的 BaseTable，参考 Element 官网 Table 风格的演示。</p>
+    <KTab v-model="tab" class="table-demo__tabs">
+      <KTabPane k="demo" label="组件用例">
 
     <DemoBlock title="基础表格" description="最简用法，columns + data。" :code="basicTableCode">
       <BasicTable />
@@ -205,6 +215,84 @@ import { apiProps, apiEvents, apiSlots } from './api-data'
       <h2>API</h2>
       <APITable :props="apiProps" :emits="apiEvents" :slots="apiSlots" />
     </section>
+
+      </KTabPane>
+
+      <KTabPane k="impl" label="实现原理">
+        <h3 class="impl__h3">01 虚拟滚动：只渲染可视窗口 + 上下缓冲</h3>
+        <p class="impl__p">
+          一万行数据的表格如果全量渲染，DOM 节点数会直接压垮页面。虚拟滚动只渲染
+          「当前看得见的行 + 上下各 5 行缓冲」，其余用两个 spacer 撑高度。
+        </p>
+        <p class="impl__p">
+          几个关键细节：<b>缓冲行</b>用来兜住快速滚动时的白边；
+          <b>spacer 必须有</b>，否则滚动条总高度只有可视区那么高、根本滚不动；
+          行高需要固定（本实现假设 <code>rowHeight</code> 一致），变高行会让定位算错。
+        </p>
+        <DocCode :code="codeVirtual" lang="ts" title="实现：可视窗口计算" />
+
+        <h3 class="impl__h3">02 固定列：sticky + 累计宽度 + 边界阴影</h3>
+        <p class="impl__p">
+          固定列用 <code>position: sticky</code>，难点在 <code>left</code> 值：
+          第二列固定列的偏移 = 第一列宽度，所以必须<b>累计前面的固定列宽度</b>，不能写死 0。
+          另外最后一列左固定 / 第一列右固定要单独打标记加阴影，
+          否则内容滚到固定列底下时会像「贴在一起」。
+        </p>
+        <DocCode :code="codeFixed" lang="ts" title="实现：固定列偏移与边界" />
+
+        <h3 class="impl__h3">03 列宽：能手算就手算，不能就交给 flex</h3>
+        <p class="impl__p">
+          给了 <code>width</code> 的列用 <code>flex: 0 0 Npx</code>（不放大不收缩），
+          没给的用 <code>flex: 1</code> 平分剩余。只写 <code>width</code> 而不写
+          <code>flex-shrink: 0</code>，在 flex 容器里会被别的列挤扁 —— 这是最常见的坑。
+        </p>
+        <DocCode :code="codeWidth" lang="ts" title="实现：列宽策略" />
+
+        <h3 class="impl__h3">04 拆 composable：842 行主文件怎么控制住</h3>
+        <p class="impl__p">
+          表格的复杂度天然分散：列配置/固定列偏移、排序状态、勾选集合是三件互不相干的事。
+          所以按能力拆成 <code>useTableColumns</code> / <code>useTableSort</code> /
+          <code>useSelection</code>，主组件只负责把数据拼成 DOM。
+        </p>
+        <p class="impl__p">
+          入口也按用途拆成 <code>base-table</code> / <code>virtual-table</code> /
+          <code>tree-table</code> / <code>selection-table</code>，而不是在一个组件里写
+          「是不是树、要不要虚拟化」的互斥分支 —— 否则改一个功能要读完整份文件。
+        </p>
+        <DocCode :code="codeCompose" lang="ts" title="实现：能力拆分" />
+
+        <h3 class="impl__h3">05 受控约定：先 emit，再决定要不要自更新</h3>
+        <p class="impl__p">
+          排序、勾选这类状态都支持「受控 / 非受控」：
+          外部传了对应字段就视为受控（只 emit、由父组件回传），
+          没传就内部更新。两条路径都只维护一份真相，避免内外两份状态打架。
+        </p>
+        <DocCode :code="codeSort" lang="ts" title="实现：受控与非受控" />
+
+        <h3 class="impl__h3">06 已知取舍</h3>
+        <ul class="impl__list">
+          <li><b>虚拟滚动要求等高行</b>：行内容换行会导致实际高度 ≠ <code>rowHeight</code>，
+            定位逐行累积误差；变高行需要改成动态高度测量方案。</li>
+          <li><b>虚拟滚动与固定列是两个实现</b>：<code>virtual-table</code> 是独立入口，
+            不支持树形 + 虚拟 + 固定列三者叠加。</li>
+          <li><b>按内容自适应列宽要读 <code>getBoundingClientRect</code></b>，
+            会触发一次强制布局，因此不适合在滚动/拖拽过程中实时计算。</li>
+          <li><b>树形表格的展开状态</b>由行数据 id 维护，同一行数据在两次请求里 id 变化会导致展开状态丢失。</li>
+        </ul>
+
+        <h3 class="impl__h3">07 面试速记</h3>
+        <dl class="impl__qa">
+          <dt>Q1 虚拟滚动的核心是什么？</dt>
+          <dd>按 <code>scrollTop / rowHeight</code> 算出可视区间，只渲染区间（含缓冲），再用 spacer 撑出总高度。</dd>
+          <dt>Q2 固定列怎么实现？</dt>
+          <dd><code>sticky</code> + 累计前面固定列的宽度算 <code>left</code>；固定区边界加阴影提示可滚动。</dd>
+          <dt>Q3 为什么给列写 width 还要写 flex-shrink: 0？</dt>
+          <dd>flex 容器里默认允许收缩，只写 width 会被压缩；<code>flex: 0 0 Npx</code> 才能严格占位。</dd>
+          <dt>Q4 表格组件为什么要拆 composable / 多入口？</dt>
+          <dd>列、排序、勾选职责独立，拆开后每块可单测可复用；多入口避免 render 里堆互斥分支。</dd>
+        </dl>
+      </KTabPane>
+    </KTab>
   </section>
 </template>
 
@@ -223,6 +311,68 @@ import { apiProps, apiEvents, apiSlots } from './api-data'
   > p {
     margin: 0 0 24px;
     color: #666;
+  }
+}
+
+.table-demo__tabs {
+  margin-bottom: 24px;
+}
+
+.impl__h3 {
+  margin: 28px 0 10px;
+  padding-left: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+  border-left: 3px solid var(--k-color-primary);
+}
+
+.impl__p {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  line-height: 1.9;
+  color: var(--k-color-text);
+}
+
+.impl__list {
+  margin: 0 0 12px;
+  padding-left: 20px;
+
+  li {
+    margin: 6px 0;
+    font-size: 13.5px;
+    line-height: 1.9;
+  }
+}
+
+.impl__p code,
+.impl__list code,
+.impl__qa code {
+  padding: 1px 5px;
+  font-family: 'SFMono-Regular', Consolas, Menlo, monospace;
+  font-size: 12.5px;
+  color: var(--k-color-primary);
+  background: var(--k-color-bg-secondary);
+  border-radius: 4px;
+}
+
+.impl__qa {
+  margin: 0 0 12px;
+
+  dt {
+    margin-top: 14px;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.9;
+  }
+
+  dd {
+    margin: 4px 0 0;
+    padding-left: 12px;
+    font-size: 13.5px;
+    line-height: 1.9;
+    color: var(--k-color-text-secondary);
+    border-left: 2px solid var(--k-color-border);
   }
 }
 </style>

@@ -1,6 +1,11 @@
 <script setup lang="ts">
+import { ref } from "vue"
 import DemoBlock from '@/components/demo-block.vue'
 import APITable from '@/components/api-table/index.vue'
+import KTab from '@/components/tab/index'
+import KTabPane from '@/components/tab/pane'
+import DocCode from '@/components/doc-code.vue'
+import { codeLabelCache, codeComposition, codeRemote, codeKeyboard, codeTags } from './impl-snippets'
 import { apiProps, apiEmits, apiSlots } from './api-data'
 
 // 用 ?raw 导入各用例源码
@@ -29,12 +34,17 @@ import EventsDemo from './demos/events.vue'
 import SlotOptionsDemo from './demos/slot-options.vue'
 import MultipleDemo from './demos/multiple.vue'
 import ExtraDemo from './demos/extra.vue'
+
+/** 内容区两个页签：用例（默认）/ 实现原理 */
+const tab = ref("demo")
 </script>
 
 <template>
   <section class="select-demo">
     <h1>Select 组件用例</h1>
     <p>下拉选择器，支持搜索、远程搜索、分组、多选等功能。适用于各种选择场景。</p>
+    <KTab v-model="tab" class="select-demo__tabs">
+      <KTabPane k="demo" label="组件用例">
 
     <DemoBlock title="基础用法" description="支持单选下拉选择，基本的选项配置" :code="basicCode">
       <BasicDemo />
@@ -89,6 +99,76 @@ import ExtraDemo from './demos/extra.vue'
       <h2>API</h2>
       <APITable :props="apiProps" :emits="apiEmits" :slots="apiSlots" />
     </section>
+
+      </KTabPane>
+
+      <KTabPane k="impl" label="实现原理">
+        <h3 class="impl__h3">01 labelCache：只有 value 的时候 label 从哪来</h3>
+        <p class="impl__p">
+          <code>v-model</code> 里只有 <code>value</code>，但输入框要显示 <code>label</code>。
+          正常情况下从 <code>options</code> 里能找到；<b>找不到时必须有兜底</b> ——
+          异步 options 还没回来、或者初始值根本不在候选列表里，
+          没有缓存就会出现「输入框显示一个 id」或一片空白。
+        </p>
+        <DocCode :code="codeLabelCache" lang="ts" title="实现：标签缓存兜底" />
+
+        <h3 class="impl__h3">02 输入法：清理零宽字符，并绕开 debounce</h3>
+        <p class="impl__p">
+          搜索框同样要处理 IME：组合期不触发搜索，<code>compositionend</code> 后先
+          <code>normalize('NFKC')</code> + 清零宽字符，再<b>直接</b>发起远程搜索。
+          为什么不走 debounce？因为组合期间 timer 被反复重置，最后一次输入可能永远等不到触发，
+          表现为「拼音打完了，结果不出来」。
+        </p>
+        <DocCode :code="codeComposition" lang="ts" title="实现：composition 与强制搜索" />
+
+        <h3 class="impl__h3">03 远程搜索：debounce、两种返回值、空关键词</h3>
+        <p class="impl__p">
+          <code>remoteMethod</code> 同时支持「直接返回数组」和「返回 Promise」；
+          关键词清空时按 <code>reserveKeyword</code> 决定是保留上次结果还是清空列表 ——
+          没有这个开关，用户删完关键字后会看到一份「和当前输入无关」的旧列表。
+        </p>
+        <DocCode :code="codeRemote" lang="ts" title="实现：远程搜索" />
+
+        <h3 class="impl__h3">04 键盘导航：首尾环绕 + 高亮索引</h3>
+        <p class="impl__p">
+          <code>↑/↓</code> 在<b>拍平后的可见列表</b>上移动（因为分组是嵌套结构），
+          到边界时环绕而不是卡住；<code>Enter</code> 要
+          <code>preventDefault</code>（否则会连带提交表单）；<code>Esc</code> 关闭面板。
+        </p>
+        <DocCode :code="codeKeyboard" lang="ts" title="实现：键盘交互" />
+
+        <h3 class="impl__h3">05 多选标签：折叠、溢出、事件冒泡</h3>
+        <p class="impl__p">
+          多选时输入框里是标签列表：<code>maxTags</code> 限制展示数、
+          <code>collapseTags</code> 折叠成「+N」（配 tooltip 看全量）。
+          一个细节：标签的关闭按钮必须 <code>stopPropagation</code>，
+          否则会冒泡到外层、顺带把下拉打开。
+        </p>
+        <DocCode :code="codeTags" lang="vue" title="实现：多选标签" />
+
+        <h3 class="impl__h3">06 已知取舍</h3>
+        <ul class="impl__list">
+          <li><b>没有虚拟滚动</b>：上千选项会一次性渲染，长列表需要业务分批或后续补虚拟列表。</li>
+          <li><b>远程搜索没有竞态保护</b>：先发起的请求若后返回，会覆盖后发起的结果
+            （应带请求序号只采纳最新一次）。</li>
+          <li><b>面板定位复用 KPopper</b>，但 <code>fitInputWidth</code> 只在打开时算一次，
+            面板打开期间窗口缩放不会跟随（除非 KPopper 的 resize 监听覆盖到）。</li>
+          <li><b>没有 <code>option-group</code> 之外的层级</b>：不支持嵌套多级选择（那是 Cascader 的职责）。</li>
+        </ul>
+
+        <h3 class="impl__h3">07 面试速记</h3>
+        <dl class="impl__qa">
+          <dt>Q1 Select 只存 value，为什么能显示 label？</dt>
+          <dd>从 options 反查 + <code>labelCache</code> 缓存兜底；异步候选或历史值不在列表里时靠缓存。</dd>
+          <dt>Q2 远程搜索要注意什么？</dt>
+          <dd>防抖、空关键词策略（<code>reserveKeyword</code>）、请求竞态（只采纳最新）、以及 IME 组合期绕过防抖。</dd>
+          <dt>Q3 键盘导航怎么实现？</dt>
+          <dd>维护 <code>highlightIndex</code>，在拍平的可见项上移动并首尾环绕，Enter 时取该项提交，Esc 关闭。</dd>
+          <dt>Q4 多选标签为什么会「点关闭却打开了面板」？</dt>
+          <dd>关闭按钮的 click 冒泡到触发器，需要 <code>stopPropagation</code>。</dd>
+        </dl>
+      </KTabPane>
+    </KTab>
   </section>
 </template>
 
@@ -161,6 +241,68 @@ import ExtraDemo from './demos/extra.vue'
       font-size: 20px;
       font-weight: 600;
     }
+  }
+}
+
+.select-demo__tabs {
+  margin-bottom: 24px;
+}
+
+.impl__h3 {
+  margin: 28px 0 10px;
+  padding-left: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+  border-left: 3px solid var(--k-color-primary);
+}
+
+.impl__p {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  line-height: 1.9;
+  color: var(--k-color-text);
+}
+
+.impl__list {
+  margin: 0 0 12px;
+  padding-left: 20px;
+
+  li {
+    margin: 6px 0;
+    font-size: 13.5px;
+    line-height: 1.9;
+  }
+}
+
+.impl__p code,
+.impl__list code,
+.impl__qa code {
+  padding: 1px 5px;
+  font-family: 'SFMono-Regular', Consolas, Menlo, monospace;
+  font-size: 12.5px;
+  color: var(--k-color-primary);
+  background: var(--k-color-bg-secondary);
+  border-radius: 4px;
+}
+
+.impl__qa {
+  margin: 0 0 12px;
+
+  dt {
+    margin-top: 14px;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.9;
+  }
+
+  dd {
+    margin: 4px 0 0;
+    padding-left: 12px;
+    font-size: 13.5px;
+    line-height: 1.9;
+    color: var(--k-color-text-secondary);
+    border-left: 2px solid var(--k-color-border);
   }
 }
 </style>
