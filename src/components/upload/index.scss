@@ -1,5 +1,7 @@
 .k-upload {
-  display: inline-flex;
+  /* 块级撑满父容器：inline-flex 会让宽度随内容收缩，
+     出现「拖拽框一个宽度、卡片一个宽度」的参差问题 */
+  display: flex;
   flex-direction: column;
   gap: 8px;
   font-size: 14px;
@@ -113,4 +115,307 @@
       }
     }
   }
+}
+
+/* ======================================================
+   拖拽上传区（drag）
+   ====================================================== */
+.k-upload {
+  &__dragger {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    /* 传了 height 就固定高度；没传则用 size 推最小高度、高度随内容 */
+    min-height: var(--k-upload-min-height, 96px);
+    height: var(--k-upload-height, auto);
+    box-sizing: border-box;
+    padding: 16px;
+    /* 线型与宽度走根节点下发的 CSS 变量，默认 2px 实线 */
+    border: var(--k-upload-border-width, 2px) var(--k-upload-border-style, solid)
+      var(--k-color-border);
+        border-radius: var(--k-border-radius);
+    background: var(--k-color-bg-secondary);
+    cursor: pointer;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+
+    &:hover {
+      border-color: var(--k-color-primary);
+    }
+
+    /* 拖拽物进入时高亮：靠 dragenter/dragleave 计数控制，不会在子元素间闪烁 */
+    &.is-dragover {
+      border-color: var(--k-color-primary);
+      background: var(--k-color-primary-light);
+    }
+  }
+
+  /* 拖拽框内的结果态：KResult 默认内边距很大，这里压成紧凑版 */
+  &__result {
+    padding: 0;
+
+    .k-result__title {
+      margin: 6px 0 0;
+      font-size: 14px;
+    }
+
+    .k-result__sub-title {
+      margin-top: 2px;
+      font-size: 12px;
+    }
+  }
+
+  &__dragger-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    color: var(--k-color-text-secondary);
+    font-size: 13px;
+  }
+
+  &__dragger-icon {
+    color: var(--k-color-text-tertiary, #999);
+  }
+
+  &__dragger-text {
+    line-height: 1.6;
+  }
+
+  &__dragger-link {
+    color: var(--k-color-primary);
+  }
+
+  /* ======================================================
+     圆形方形图片卡片（list-type="picture-card"）
+     ====================================================== */
+  &__grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__card {
+    position: relative;
+    /* 卡片是正方形，边长由 size / width / height 决定 */
+    width: var(--k-upload-card-size, 96px);
+    height: var(--k-upload-card-size, 96px);
+    overflow: hidden;
+    border: var(--k-upload-border-width, 2px) var(--k-upload-border-style, solid)
+      var(--k-color-border);
+    border-radius: var(--k-border-radius);
+    background: var(--k-color-bg-secondary);
+
+    &.is-fail {
+      border-color: var(--k-color-error);
+    }
+
+    /* 上传成功 / 失败的边框语义色 */
+    &.is-success {
+      border-color: var(--k-color-success);
+    }
+  }
+
+  &__card-thumb {
+    width: 100%;
+    height: 100%;
+
+    .k-image,
+    .k-upload__card-img {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  }
+
+  &__card-fallback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    color: var(--k-color-text-secondary);
+  }
+
+  /* 上传中 / 失败遮罩 */
+  &__card-mask {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.45);
+
+    &.is-fail {
+      background: rgba(0, 0, 0, 0.35);
+      color: var(--k-color-error);
+    }
+  }
+
+  &__card-percent {
+    font-size: 12px;
+    line-height: 1;
+  }
+
+  /* hover 操作层：预览 / 删除 */
+  &__card-actions {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  /* 操作按钮：用原生 button 承载，既有点击语义也支持 title 提示 */
+  &__card-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    transition: color 0.2s ease;
+
+    &:hover {
+      color: var(--k-color-primary);
+    }
+  }
+
+  &__card:hover &__card-actions {
+    opacity: 1;
+  }
+
+  /* 「+」添加块 */
+  &__card-add {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: border-color 0.2s ease, color 0.2s ease;
+
+    &:hover {
+      border-color: var(--k-color-primary);
+      color: var(--k-color-primary);
+    }
+
+    &.is-dragover {
+      border-color: var(--k-color-primary);
+      background: var(--k-color-primary-light);
+      color: var(--k-color-primary);
+    }
+  }
+
+  &__card-add-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--k-color-text-secondary);
+  }
+
+  /* 卡片模式下不允许拖拽/点击 */
+  &.is-disabled &__card {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}
+
+/* ======================================================
+   只读（readonly）
+   与 disabled 的区别：外观完全正常（不降透明度），
+   只是不能选文件 / 拖拽 / 删除 —— 预览仍然可用。
+   ====================================================== */
+.k-upload.is-readonly {
+  .k-upload__trigger,
+  .k-upload__dragger,
+  .k-upload__card {
+    cursor: default;
+  }
+
+  .k-upload__dragger:hover {
+    border-color: var(--k-color-border);
+  }
+
+  /* 只读时不需要「可点」的手型光标，但文件名点击仍可预览 */
+  .k-upload__list-item {
+    cursor: default;
+  }
+}
+
+/* 上传中：边框跟随主色，给一个「正在进行」的反馈 */
+.k-upload__dragger.is-uploading,
+.k-upload__card.is-uploading {
+  border-color: var(--k-color-primary);
+}
+
+/* 不可操作时保留元素本身，只关掉「可点」的反馈（hover 不再变主色） */
+.k-upload.is-disabled .k-upload__card-add:hover,
+.k-upload.is-readonly .k-upload__card-add:hover,
+.k-upload.is-disabled .k-upload__dragger:hover,
+.k-upload.is-readonly .k-upload__dragger:hover {
+  border-color: var(--k-color-border);
+}
+
+/* readonly 仍保留完整外观，仅去掉手型光标；disabled 由 is-disabled 统一变淡 + not-allowed */
+.k-upload.is-readonly .k-upload__list-item-name {
+  cursor: default;
+}
+
+/* 拖拽框内的上传进度条宽度（默认撑满整行会太宽） */
+.k-upload__dragger-progress {
+  width: 200px;
+}
+
+/* 上传异常（文件被校验拦截 / 超出数量）：橙色边框 */
+.k-upload__dragger.is-warning,
+.k-upload__card.is-warning {
+  border-color: var(--k-color-warning);
+}
+
+/* 拖拽框的成功 / 失败边框（卡片侧已有同名规则，这里补 dragger 的） */
+.k-upload__dragger.is-success {
+  border-color: var(--k-color-success);
+}
+.k-upload__dragger.is-fail {
+  border-color: var(--k-color-error);
+}
+
+/* 拖拽框的状态浅色背景：成功浅绿 / 异常浅黄 / 失败浅红 / 上传中浅蓝 */
+.k-upload__dragger.is-uploading {
+  background: var(--k-color-primary-light);
+}
+.k-upload__dragger.is-success {
+  background: var(--k-color-success-light);
+}
+.k-upload__dragger.is-warning {
+  background: var(--k-color-warning-light);
+}
+.k-upload__dragger.is-fail {
+  background: var(--k-color-error-light);
+}
+
+/* KResult 的 icon 位置放自定义 loading（KLoading）时要有个定宽容器 */
+.k-upload__result-loading {
+  position: relative;
+  width: 28px;
+  height: 28px;
+}
+
+/* 结果态里的操作按钮与文案的间距 */
+.k-upload__result .k-result__extra {
+  margin-top: 10px;
 }

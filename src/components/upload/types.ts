@@ -25,6 +25,12 @@ export interface UploadFile {
   error?: Error
   /** 原始 File 对象（选择文件后才有） */
   raw?: UploadRawFile
+  /**
+   * 本地预览地址（URL.createObjectURL(raw) 生成，图片文件才有）。
+   * 用于 picture-card 模式在「上传完成前」就能看到缩略图；
+   * 与 url 的区别是它指向浏览器内存，必须在移除/清空/卸载时 revoke。
+   */
+  thumbUrl?: string
   /** 唯一标识 */
   uid: number
 }
