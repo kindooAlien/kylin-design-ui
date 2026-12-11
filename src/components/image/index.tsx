@@ -41,6 +41,11 @@ export default defineComponent({
     width: { type: [Number, String] as PropType<number | string>, default: undefined },
     /** 容器高度，数字按 px 处理，也可传任意 CSS 高度字符串 */
     height: { type: [Number, String] as PropType<number | string>, default: undefined },
+    /**
+     * 宽高比（宽 / 高）。设置后容器高度按该比例自动撑开，图片未加载时也能正确占位（CLS≈0）；
+     * 与 height 同时存在时以 height 为准。比例应与图片真实比例一致，需要裁切时配合 fit="cover"。
+     */
+    ratio: { type: Number, default: undefined },
     /** 是否懒加载：进入视口后才真正发起图片请求 */
     lazy: { type: Boolean, default: false },
     /** 懒加载的滚动容器：CSS 选择器字符串或 HTMLElement，不传则使用视口 */
@@ -146,6 +151,9 @@ export default defineComponent({
       }
       if (props.height != null) {
         style.height = typeof props.height === 'number' ? `${props.height}px` : props.height
+      } else if (props.ratio && props.ratio > 0) {
+        /* 没给高度时用 aspect-ratio 撑开：浏览器据此在图片加载前就预留正确尺寸 */
+        style.aspectRatio = String(props.ratio)
       }
       return style
     })

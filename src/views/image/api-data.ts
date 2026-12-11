@@ -6,6 +6,7 @@ export const apiProps: ApiPropRow[] = [
   { name: 'fit', type: "'' | 'fill' | 'contain' | 'cover' | 'none' | 'scale-down'", default: "''", required: false, desc: '图片如何适应容器框，同原生 object-fit。' },
   { name: 'width', type: 'number | string', default: 'undefined', required: false, desc: '容器宽度，数字按 px 处理，也可传任意 CSS 宽度。' },
   { name: 'height', type: 'number | string', default: 'undefined', required: false, desc: '容器高度，数字按 px 处理，也可传任意 CSS 高度。' },
+  { name: 'ratio', type: 'number', default: 'undefined', required: false, desc: '宽高比（宽 / 高）。没传 height 时用 CSS aspect-ratio 撑开容器，图片加载前就能按比例占位；与 height 同时存在时以 height 为准。' },
   { name: 'lazy', type: 'boolean', default: 'false', required: false, desc: '是否懒加载，进入视口后才真正发起图片请求。' },
   { name: 'scroll-container', type: 'string | HTMLElement', default: 'undefined', required: false, desc: '懒加载的滚动容器，CSS 选择器或元素，不传则使用视口。' },
   { name: 'preview-src-list', type: 'string[]', default: '[]', required: false, desc: '开启图片预览：传入大图地址列表后，点击图片打开全屏预览器（KImageViewer）。' },
