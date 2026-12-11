@@ -7,11 +7,27 @@ import type { AjaxOption } from './types'
 export function ajax(option: AjaxOption): () => void {
   const xhr = new XMLHttpRequest()
 
+  /** 自建计时器兜底：xhr.timeout 在部分环境（请求根本没发出去时）不会触发 */
+  let timer: ReturnType<typeof setTimeout> | null = null
+  const clearTimer = () => {
+    if (timer) {
+      clearTimeout(timer)
+      timer = null
+    }
+  }
+
   xhr.onprogress = (e) => option.onProgress?.(e)
-  xhr.onerror = () => option.onError?.(new Error('网络错误，上传失败'))
-  xhr.ontimeout = () => option.onError?.(new Error('请求超时，上传失败'))
+  xhr.onerror = () => {
+    clearTimer()
+    option.onError?.(new Error('网络错误，上传失败'))
+  }
+  xhr.ontimeout = () => {
+    clearTimer()
+    option.onError?.(new Error('请求超时，上传失败'))
+  }
 
   xhr.onload = () => {
+    clearTimer()
     if (xhr.status < 200 || xhr.status >= 300) {
       option.onError?.(new Error(`上传失败（${xhr.status}）`))
       return
@@ -35,6 +51,7 @@ export function ajax(option: AjaxOption): () => void {
   }
 
   xhr.open('POST', option.action, true)
+  if (option.timeout) xhr.timeout = option.timeout
   if (option.withCredentials) xhr.withCredentials = true
   if (option.headers) {
     for (const key of Object.keys(option.headers)) {
@@ -43,5 +60,16 @@ export function ajax(option: AjaxOption): () => void {
   }
   xhr.send(formData)
 
-  return () => xhr.abort()
+  if (option.timeout) {
+    timer = setTimeout(() => {
+      clearTimer()
+      xhr.abort()
+      option.onError?.(new Error('请求超时，上传失败'))
+    }, option.timeout)
+  }
+
+  return () => {
+    clearTimer()
+    xhr.abort()
+  }
 }

@@ -57,6 +57,8 @@ export default defineComponent({
   props: {
     /** 上传地址（POST） */
     action: { type: String, required: true },
+    /** 请求超时（ms）：超过就置为失败态，避免网络卡住时永远停在「正在上传」；0 表示不限 */
+    timeout: { type: Number, default: 0 },
     /** 上传请求头 */
     headers: { type: Object as PropType<Record<string, string>>, default: undefined },
     /** 上传时附带的额外表单参数 */
@@ -404,25 +406,36 @@ export default defineComponent({
     }
 
     /** 上传单个文件（XHR，带进度与中断） */
-    const upload = (file: UploadFile) => {
-      if (!file.raw) return
-      file.status = 'uploading'
-      file.percentage = 0
+    const upload = (target: UploadFile) => {
+      if (!target.raw) return
+      const rawFile = target.raw
+      /**
+       * 按 uid 取「当前」对象再写状态。
+       * 外部 v-model 回写可能重建内部列表，旧引用会失效 —— 直接改旧对象的话，
+       * 回调跑完 UI 也不会变（表现为「明明上传成功了却一直显示正在上传」）。
+       */
+      const cur = () => uploadFiles.value.find((f) => f.uid === target.uid) ?? target
+
+      cur().status = 'uploading'
+      cur().percentage = 0
       abortMap.set(
-        file.uid,
+        target.uid,
         ajax({
           action: props.action,
           headers: props.headers,
           data: props.data,
           name: props.name,
-          file: file.raw,
+          file: rawFile,
           withCredentials: props.withCredentials,
+          timeout: props.timeout,
           onProgress: (ev) => {
+            const file = cur()
             file.percentage = Math.floor((ev.loaded / ev.total) * 100) || 0
             emit('progress', ev, file, uploadFiles.value)
             emitChange(file)
           },
           onSuccess: (response) => {
+            const file = cur()
             file.status = 'success'
             file.percentage = 100
             file.response = response
@@ -431,6 +444,7 @@ export default defineComponent({
             emitChange(file)
           },
           onError: (err) => {
+            const file = cur()
             file.status = 'fail'
             file.error = err
             abortMap.delete(file.uid)

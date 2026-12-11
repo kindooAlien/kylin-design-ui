@@ -10,6 +10,13 @@ export const apiProps: ApiPropRow[] = [
     desc: '上传地址（POST 请求，multipart/form-data）。',
   },
   {
+    name: 'timeout',
+    type: 'number',
+    default: '0',
+    required: false,
+    desc: '请求超时（ms）：超过后置为失败态并可重试，避免网络挂起时永远停在「正在上传」；0 表示不限。',
+  },
+  {
     name: 'headers',
     type: 'Record<string, string>',
     default: '—',

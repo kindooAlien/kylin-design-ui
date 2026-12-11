@@ -59,6 +59,8 @@ export interface AjaxOption {
   name: string
   file: UploadRawFile
   /** 发送 cookie 凭证 */
+  /** 超时时间（ms），0 或不传表示不限 */
+  timeout?: number
   withCredentials?: boolean
   onProgress?: (e: ProgressEvent) => void
   onSuccess?: (response: unknown) => void

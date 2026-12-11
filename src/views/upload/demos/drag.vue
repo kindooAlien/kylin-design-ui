@@ -52,6 +52,7 @@ const onChange = (file: UploadFile, files: UploadFile[], ev?: Event) => {
       text="把图片拖到这里，或点击选择（这段文案是自定义的）"
       :multiple="multiple"
       accept="image/*"
+      :timeout="8000"
       :before-upload="beforeUpload"
       @change="onChange"
       @drop="onDrop"
