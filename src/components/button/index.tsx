@@ -23,6 +23,8 @@ export default defineComponent({
     height: { type: [Number, String] as PropType<number | string>, default: undefined },
     text: { type: Boolean, default: false },
     link: { type: Boolean, default: false },
+    /** link 模式下是否「一直显示下划线」（默认只有 hover 才有） */
+    underline: { type: Boolean, default: false },
     disabled: { type: Boolean, default: false },
     loading: { type: Boolean, default: false },
     dark: { type: Boolean, default: false },

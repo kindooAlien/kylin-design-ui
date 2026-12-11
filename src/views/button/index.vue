@@ -144,12 +144,23 @@ import squareButtonCode from './demos/square-button.vue?raw'
       <KButton type="error" text>Error</KButton>
     </DemoBlock>
 
-    <DemoBlock title="链接按钮" description="link 超链接样式，hover 下划线。" :code="linkButtonsCode">
+    <DemoBlock
+      title="链接按钮"
+      description="link 超链接样式：默认 hover 才出现下划线；加 underline 则一直显示下划线。"
+      :code="linkButtonsCode"
+    >
       <KButton link>Default</KButton>
       <KButton type="primary" link>Primary</KButton>
       <KButton type="success" link>Success</KButton>
       <KButton type="warning" link>Warning</KButton>
       <KButton type="error" link>Error</KButton>
+
+      <p class="link-underline-tip">始终有下划线（link + underline）：</p>
+      <KButton link underline>Default</KButton>
+      <KButton type="primary" link underline>Primary</KButton>
+      <KButton type="success" link underline>Success</KButton>
+      <KButton type="warning" link underline>Warning</KButton>
+      <KButton type="error" link underline>Error</KButton>
     </DemoBlock>
 
     <DemoBlock
@@ -219,5 +230,13 @@ import squareButtonCode from './demos/square-button.vue?raw'
       font-weight: 600;
     }
   }
+}
+
+.link-underline-tip {
+  display: block;
+  width: 100%;
+  margin: 12px 0 8px;
+  font-size: 13px;
+  color: var(--k-color-text-secondary);
 }
 </style>

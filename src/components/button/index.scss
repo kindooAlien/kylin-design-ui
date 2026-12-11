@@ -339,9 +339,17 @@
     text-decoration: none;
     padding-left: 0;
     padding-right: 0;
+    /* 内联在文字里的链接按钮，默认与前面的文字留一点间距 */
+    margin-inline-start: var(--k-btn-link-gap, 4px);
 
     &:hover {
       text-decoration: underline;
+    }
+
+    /* 一直有下划线（hover 与否都显示） */
+    &.is-underline {
+      text-decoration: underline;
+      text-underline-offset: 2px;
     }
 
     &.k-btn--default {

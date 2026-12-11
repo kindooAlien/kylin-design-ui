@@ -27,6 +27,7 @@ export function useButtonClasses(props: ButtonProps): ComputedRef<unknown[]> {
         [m('square', true)]: props.square,
         [m('text', true)]: props.text,
         [m('link', true)]: props.link,
+        [m('underline', true)]: props.underline && props.link,
         // is-disabled now means "interactively disabled", covering both disabled and loading
         [m('disabled', true)]: isInteractiveDisabled,
         [m('loading', true)]: props.loading,

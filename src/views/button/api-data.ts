@@ -15,6 +15,7 @@ export const apiProps: ApiPropRow[] = [
   { name: 'height', type: "number | string", default: "同 width", required: false, desc: "方形按钮高度；缺省与 width 相同（保持正方形）。" },
   { name: 'text', type: "Boolean", default: "false", required: false, desc: "文字按钮：透明背景，hover 浅色背景。" },
   { name: 'link', type: "Boolean", default: "false", required: false, desc: "链接按钮：透明背景，hover 下划线。" },
+  { name: 'underline', type: "Boolean", default: "false", required: false, desc: "仅 link 模式下生效：一直显示下划线（不只是 hover）。" },
   { name: 'disabled', type: "Boolean", default: "false", required: false, desc: "禁用状态——按 type 使用冲淡的浅色。" },
   { name: 'loading', type: "Boolean", default: "false", required: false, desc: "加载中状态——显示 spinner，光标显示进度。" },
   { name: 'dark', type: "Boolean", default: "false", required: false, desc: "深色禁用变体（灰色代替冲淡的 type 色）。" },
