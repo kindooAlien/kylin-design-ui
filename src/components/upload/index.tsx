@@ -156,6 +156,12 @@ export default defineComponent({
     const dragging = ref(false)
 
     const isPictureCard = computed(() => props.listType === 'picture-card')
+    /** 卡片里每个 KImage 的实例，用于点「预览」时复用 KImage 自带的 KImageViewer */
+    const previewRefs: { openPreview?: () => void }[] = []
+    /** 所有可预览的图片地址（交给 KImage 的 preview-src-list） */
+    const previewUrls = computed(() =>
+      uploadFiles.value.map((f) => thumbOf(f)).filter(Boolean) as string[]
+    )
     /** 用户是否能修改文件列表：disabled 与 readonly 都不可修改，区别只在视觉 */
     const notEditable = computed(() => props.disabled || props.readonly)
     /** 已达上限就不再渲染「+」添加块（卡片模式的「不给你点」就是靠这个） */
@@ -260,7 +266,9 @@ export default defineComponent({
           const next = reactive({
             ...f,
             status: f.status ?? 'success',
-            percentage: f.percentage ?? (f.status === 'uploading' ? 0 : undefined),
+            percentage:
+              (f as { percentage?: number }).percentage ??
+              (f.status === 'uploading' ? 0 : undefined),
             uid: f.uid ?? genFileUid(),
           } as UploadFile)
           /* 上面已经把旧 blob 回收了，回写数据里的 thumbUrl 指向的是失效地址，
@@ -554,7 +562,21 @@ export default defineComponent({
       ensureThumb(file)
       const src = thumbOf(file)
       if (src) {
-        return <KImage class={e('card-img')} src={src} width="100%" ratio={1} fit="cover" alt={file.name} />
+        const index = uploadFiles.value.indexOf(file)
+        return (
+          <KImage
+            ref={(el: unknown) => {
+              previewRefs[index] = (el as { openPreview?: () => void }) ?? {}
+            }}
+            class={e('card-img')}
+            src={src}
+            width="100%"
+            ratio={1}
+            fit="cover"
+            alt={file.name}
+            previewSrcList={previewUrls.value}
+          />
+        )
       }
       return (
         <div class={e('card-fallback')}>
@@ -606,6 +628,10 @@ export default defineComponent({
                   title="预览"
                   onClick={(ev: MouseEvent) => {
                     ev.stopPropagation()
+                    /* 复用 KImage 自带的预览器，而不是自己实现一遍 */
+                    const index = uploadFiles.value.indexOf(file)
+                    const inst = previewRefs[index]
+                    if (inst?.openPreview) inst.openPreview()
                     emit('preview', file)
                   }}
                 >
@@ -719,7 +745,7 @@ export default defineComponent({
             {{
               icon: () => (
                 <div class={e('result-loading')}>
-                  <KLoading local modelValue={true} type="primary" size={28} maskType="none" />
+                  <KLoading local modelValue={true} type="primary" size={28} background="transparent" />
                 </div>
               ),
               extra: () => <KButton size="small" type="primary" onClick={onCancel}>取消上传</KButton>,

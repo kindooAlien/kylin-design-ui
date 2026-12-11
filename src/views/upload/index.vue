@@ -297,7 +297,72 @@ const tab = ref('demo')
         <DocCode :code="codeStates" lang="ts" title="实现：一个开关拦四个入口，视觉交给 class" />
 
         <!-- ==================== 09 ==================== -->
-        <h3 class="impl__h3">09 已知取舍（以及可以继续补的）</h3>
+        <h3 class="impl__h3">09 状态区：为什么是 KResult + KLoading + KButton</h3>
+        <p class="impl__p">
+          拖拽框不只是「接收文件」的容器，它还是**状态显示器**。五档状态的判定规则是：
+          列表为空 → <code>idle</code>；有失败 → <code>error</code>；还在传 → <code>uploading</code>；
+          有文件被拦截或超出数量 → <code>warning</code>；其余 → <code>success</code>。
+        </p>
+        <p class="impl__p">
+          界面全部由库内组件拼装，不自己画图标和文字：
+        </p>
+        <ul class="impl__list">
+          <li><b>边框与背景</b>：状态类（<code>is-uploading / is-success / is-warning / is-fail</code>）
+            同时决定边框色和浅色背景，颜色一律取 token
+            （<code>--k-color-primary-light</code> 等），暗色主题自动跟随。</li>
+          <li><b>内容</b>：统一用 <code>KResult</code>。上传中把 <code>KLoading</code>（primary 菊花）
+            塞进 <code>#icon</code> 插槽，标题里带百分比；成功 / 异常 / 失败直接用
+            <code>icon="success | warning | error"</code>。</li>
+          <li><b>操作按钮</b>：走 <code>KResult</code> 的 <code>#extra</code> 插槽，用
+            <code>KButton</code>，且 <code>type</code> 跟着状态走 ——
+            success 绿「继续上传」、warning 橙 / error 红「重新上传」、uploading 蓝「取消上传」。</li>
+        </ul>
+        <p class="impl__p">
+          这些按钮都必须 <code>stopPropagation()</code>：整个拖拽框本身是「点击选择文件」的区域，
+          不拦冒泡就会出现「点取消上传，结果又弹出了文件选择框」。
+        </p>
+
+        <!-- ==================== 10 ==================== -->
+        <h3 class="impl__h3">10 尺寸、边框与文案：全部走变量 + 插槽</h3>
+        <p class="impl__p">
+          这几项都做成「一处声明、样式层消费」，避免在 JSX 里散落魔法数字：
+        </p>
+        <table class="impl__table">
+          <thead>
+            <tr>
+              <th>属性</th>
+              <th>下发的 CSS 变量</th>
+              <th>消费方</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>borderType</code>（solid / dashed / dotted，默认 dashed）</td><td><code>--k-upload-border-style</code></td><td>卡片与拖拽框</td></tr>
+            <tr><td><code>borderWidth</code></td><td><code>--k-upload-border-width</code></td><td>卡片与拖拽框</td></tr>
+            <tr><td><code>size</code>（small 72 / middle 96 / large 128 / 数字）</td><td><code>--k-upload-card-size</code>、<code>--k-upload-min-height</code></td><td>卡片边长、拖拽框最小高度</td></tr>
+            <tr><td><code>width</code> / <code>height</code></td><td><code>width</code>、<code>--k-upload-height</code></td><td>根元素宽度、拖拽框固定高度</td></tr>
+          </tbody>
+        </table>
+        <p class="impl__p">
+          一个坑：传了 <code>height</code> 必须把 <code>min-height</code> 同步设成同值，
+          否则会被 <code>size</code> 推算出的最小高度顶大（写死 <code>height: 84px</code> 却渲染成 96px）。
+        </p>
+        <p class="impl__p">
+          文案的自定义优先级是
+          <code>#default &gt; #dragger &gt; #result &gt; 内置默认</code>：
+          <code>#default</code> 接管整块内容，<code>#dragger</code> 只换拖拽框，
+          <code>#result</code> 接收 <code>{ state, percent }</code> 只换状态区；
+          而 <code>text</code> 是最轻量的入口，同时作用于拖拽框主文案与卡片「+」块。
+          内置文案里的「点击上传」也不再写死 <code>span</code>，而是
+          <code>KButton type="primary" link underline</code>。
+        </p>
+        <p class="impl__p">
+          卡片预览同理：不在卡里另开弹层，而是给内部 <code>KImage</code> 传
+          <code>preview-src-list</code>，并调用它暴露的 <code>openPreview()</code> ——
+          缩放、旋转、1:1、左右切换全部复用 <code>KImageViewer</code>。
+        </p>
+
+        <!-- ==================== 11 ==================== -->
+        <h3 class="impl__h3">11 已知取舍（以及可以继续补的）</h3>
         <ul class="impl__list">
           <li><b>没有自定义请求</b>：只支持内置 XHR。<code>httpRequest</code> 钩子（EP 有）能让业务接管上传，
             比如接阿里云 OSS 直传、加签名、走 GraphQL。</li>
@@ -308,8 +373,8 @@ const tab = ref('demo')
           <li><b>卡片尺寸固定 96px</b>，不提供 <code>cardSize</code> 之类的自定义入口。</li>
         </ul>
 
-        <!-- ==================== 10 ==================== -->
-        <h3 class="impl__h3">10 面试速记：能被追问的 8 个问题</h3>
+        <!-- ==================== 12 ==================== -->
+        <h3 class="impl__h3">12 面试速记：能被追问的 8 个问题</h3>
         <dl class="impl__qa">
           <dt>Q1 卡片模式在图片没上传完时怎么显示缩略图？</dt>
           <dd><code>URL.createObjectURL(file)</code> 造 blob 地址，配合 <code>revokeObjectURL</code> 在删除 / 清空 / 换数据 / 卸载时回收；不用 base64 是为了避免体积膨胀与整文件进内存。</dd>

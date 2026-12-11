@@ -65,7 +65,7 @@ export default defineComponent({
     closeOnPressEscape: { type: Boolean, default: true },
   },
   emits: ['load', 'error', 'show', 'hide', 'switch'],
-  setup(props, { emit, slots }) {
+  setup(props, { emit, slots, expose }) {
     /* ====================== 图片加载状态 ====================== */
     const containerRef = ref<HTMLElement>()
     const loading = ref(true)
@@ -135,6 +135,10 @@ export default defineComponent({
 
     /* ====================== 图片预览 ====================== */
     const previewVisible = ref(false)
+    /** 供外部（如上传组件）触发预览，复用同一套 KImageViewer */
+    const openPreview = () => {
+      if (props.previewSrcList.length) previewVisible.value = true
+    }
     const isPreviewable = computed(() => props.previewSrcList.length > 0)
 
     const handleImgClick = () => {
@@ -157,6 +161,8 @@ export default defineComponent({
       }
       return style
     })
+
+    expose({ openPreview })
 
     return () => (
       <div ref={containerRef} class={b()} style={containerStyle.value}>
