@@ -472,13 +472,13 @@ export default defineComponent({
       addRow: () => treeRows.addRow(),
       /** 清空所有行（保留列定义） */
       clear: () => {
-        if (frozen()) return
+        if (frozen() || props.readonly) return
         treeRows.rows.value = []
         notifyChange()
       },
       /** 删除顶层第 index 行 */
       removeRow: (index: number) => {
-        if (frozen()) return
+        if (frozen() || props.readonly) return
         if (index < 0 || index >= treeRows.rows.value.length) return
         treeRows.rows.value.splice(index, 1)
         notifyChange()

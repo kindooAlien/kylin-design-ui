@@ -22,7 +22,7 @@ const mountTable = (props: Record<string, unknown> = {}) =>
   mount(KSupTable, { props, attachTo: document.body })
 
 const bodyRows = (w: ReturnType<typeof mountTable>) =>
-  w.element.querySelectorAll('tbody tr').length
+  w.element.querySelectorAll('tbody tr:not(.supper-table__empty-row)').length
 
 describe('KSupTable 渲染', () => {
   it('默认渲染 7 行', () => {
@@ -161,5 +161,69 @@ describe('KSupTable 实例方法', () => {
     vm.redo()
     await nextTick()
     expect(bodyRows(w)).toBe(3)
+  })
+})
+
+describe('KSupTable 空态与清空', () => {
+  it('无数据时渲染空态行，默认文案「暂无数据」', async () => {
+    const w = mountTable({ data: [] })
+    await nextTick()
+    expect(w.element.querySelector('.supper-table__empty')).not.toBeNull()
+    expect(w.element.textContent).toContain('暂无数据')
+  })
+
+  it('传入 #empty 插槽时替换默认文案', async () => {
+    const w = mount(KSupTable, {
+      props: { data: [] },
+      slots: { empty: () => '这里空空如也' },
+      attachTo: document.body,
+    })
+    await nextTick()
+    expect(w.element.textContent).toContain('这里空空如也')
+  })
+
+  it('clear() 清空所有行并派发 update:data', async () => {
+    const w = mountTable({ defaultRows: 3 })
+    await nextTick()
+    const vm = w.vm as unknown as { clear: () => void }
+    vm.clear()
+    await nextTick()
+    expect(bodyRows(w)).toBe(0)
+    expect(w.emitted('update:data')).toBeTruthy()
+  })
+
+  it('readonly 下 clear() 无效', async () => {
+    const w = mountTable({ defaultRows: 3, readonly: true })
+    await nextTick()
+    ;(w.vm as unknown as { clear: () => void }).clear()
+    await nextTick()
+    expect(bodyRows(w)).toBe(3)
+  })
+
+  it('removeRow(index) 删除指定行，越界不报错', async () => {
+    const w = mountTable({ defaultRows: 3 })
+    await nextTick()
+    const vm = w.vm as unknown as { removeRow: (i: number) => void }
+    vm.removeRow(0)
+    await nextTick()
+    expect(bodyRows(w)).toBe(2)
+    /* 越界索引应被忽略而不是抛错 */
+    expect(() => vm.removeRow(99)).not.toThrow()
+    expect(bodyRows(w)).toBe(2)
+  })
+})
+
+describe('KSupTable 尺寸与显示开关', () => {
+  it('bordered / size=small 生成对应修饰类', async () => {
+    const w = mountTable({ bordered: true, size: 'small', defaultRows: 2 })
+    await nextTick()
+    expect(w.element.className).toContain('supper-table--bordered')
+    expect(w.element.className).toContain('supper-table--small')
+  })
+
+  it('showRowNumber=false 时带 no-index 类', async () => {
+    const w = mountTable({ showRowNumber: false, defaultRows: 2 })
+    await nextTick()
+    expect(w.element.className).toContain('supper-table--no-index')
   })
 })
