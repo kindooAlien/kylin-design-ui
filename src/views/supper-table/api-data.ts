@@ -59,6 +59,27 @@ export const apiProps: ApiPropRow[] = [
     desc: '固定高度（数字按 px，也可传 60vh 等），超出部分滚动；与 maxHeight 同时存在时以 height 为准。',
   },
   {
+    name: 'showRowNumber',
+    type: 'boolean',
+    default: 'true',
+    required: false,
+    desc: '是否显示左侧行号列（悬停时该列变成勾选框）；关闭时列结构保留、宽度归零，避免 colspan 错位。',
+  },
+  {
+    name: 'bordered',
+    type: 'boolean',
+    default: 'false',
+    required: false,
+    desc: '是否显示单元格竖线（默认只有横线）。',
+  },
+  {
+    name: 'size',
+    type: "'default' | 'small'",
+    default: "'default'",
+    required: false,
+    desc: '尺寸：small 为紧凑模式（行高 28px、内边距更小、字号 12px）。',
+  },
+  {
     name: 'maxHeight',
     type: 'number | string',
     default: 'undefined',
@@ -93,9 +114,18 @@ export const apiMethods: ApiPropRow[] = [
   { name: 'getColumns()', type: '() => Column[]', default: '-', required: false, desc: '取当前列定义快照。' },
   { name: 'addRow()', type: '() => void', default: '-', required: false, desc: '在末尾追加一行空行（只读 / 禁用时无效）。' },
   { name: 'undo()', type: '() => void', default: '-', required: false, desc: '撤销上一步（同 Ctrl+Z）。' },
+  { name: 'redo()', type: '() => void', default: '-', required: false, desc: '重做（同 Ctrl+Y）。任何新编辑会清空重做分支。' },
+  { name: 'canUndo() / canRedo()', type: '() => boolean', default: '-', required: false, desc: '查询是否可撤销 / 可重做，用于禁用按钮。' },
+  { name: 'clear()', type: '() => void', default: '-', required: false, desc: '清空所有行（保留列定义），只读 / 禁用时无效。' },
+  { name: 'removeRow(index)', type: '(index: number) => void', default: '-', required: false, desc: '删除顶层第 index 行，只读 / 禁用时无效。' },
 ]
 
 /** 内置交互（无需配置即可用） */
+/** 插槽 */
+export const apiSlots = [
+  { name: 'empty', desc: '无数据时的空态内容，默认显示「暂无数据」。' },
+]
+
 export const apiBuiltin: string[] = [
   '单元格编辑：双击 / 聚焦进入，Enter 提交并下移，Esc 取消，失焦提交',
   '方向键导航单元格；Ctrl+Z 撤销',

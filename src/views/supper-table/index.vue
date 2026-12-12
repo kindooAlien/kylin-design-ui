@@ -10,7 +10,7 @@ import DocCode from '@/components/doc-code.vue'
 import { codeFill, codeFillDrag, codeSelection, codeHistory, codeAutoFit, codeControlled, codeReadonly, codeEditable, codeResize, codeKeyboard } from './impl-snippets'
 import BasicDemo from './demos/basic.vue'
 import basicCode from './demos/basic.vue?raw'
-import { apiProps, apiEmits, apiMethods, apiBuiltin } from './api-data'
+import { apiProps, apiEmits, apiMethods, apiSlots, apiBuiltin } from './api-data'
 
 const tab = ref("demo")
 </script>
@@ -32,7 +32,7 @@ const tab = ref("demo")
 
     <section class="supper-table-demo__api">
       <h2>API</h2>
-      <APITable :props="apiProps" :emits="apiEmits" />
+      <APITable :props="apiProps" :emits="apiEmits" :slots="apiSlots" />
       <h3 class="st-api-title">Methods（ref 调用）</h3>
       <APITable :props="apiMethods" />
       <h3 class="st-api-title">内置交互（无需配置）</h3>

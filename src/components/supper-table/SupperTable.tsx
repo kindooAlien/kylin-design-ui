@@ -54,15 +54,31 @@ export default defineComponent({
     height: { type: [Number, String] as PropType<number | string>, default: undefined },
     /** 最大高度（数字按 px），超出滚动；与 height 同时存在时以 height 为准 */
     maxHeight: { type: [Number, String] as PropType<number | string>, default: undefined },
+    /** 是否显示左侧行号列（悬停时该列会变成勾选框） */
+    showRowNumber: { type: Boolean, default: true },
+    /** 是否显示单元格边框（默认只有横线） */
+    bordered: { type: Boolean, default: false },
+    /** 尺寸：default 常规 / small 紧凑（行高与内边距更小） */
+    size: { type: String as PropType<'default' | 'small'>, default: 'default' },
   },
   emits: ['update:data', 'update:columns', 'change', 'cell-change'],
-  setup(props, { emit, expose }) {
+  setup(props, { emit, expose, slots }) {
     /* 深拷贝后再抛出去：外部拿到的是快照，
        避免它直接改我们的内部树（那会绕过 watch、状态不同步） */
     /* 注意：.tsx 里不能写 <T>(v: T) => … 的泛型箭头，
        会被 parser 当成 JSX 标签，所以用 function 声明 */
     function snapshot<T>(v: T): T {
       return JSON.parse(JSON.stringify(v))
+    }
+
+    /** 内部任何变更都走这里通知外部（expose 的 clear/removeRow 也复用它） */
+    const notifyChange = () => {
+      emit('update:data', snapshot(treeRows.rows.value))
+      emit('update:columns', snapshot(treeRows.columns.value))
+      emit('change', {
+        rows: snapshot(treeRows.rows.value),
+        columns: snapshot(treeRows.columns.value),
+      })
     }
 
     const treeRows = useTreeRows({
@@ -72,14 +88,7 @@ export default defineComponent({
       data: props.data,
       readonly: props.readonly,
       disabled: props.disabled,
-      onChange: () => {
-        emit('update:data', snapshot(treeRows.rows.value))
-        emit('update:columns', snapshot(treeRows.columns.value))
-        emit('change', {
-          rows: snapshot(treeRows.rows.value),
-          columns: snapshot(treeRows.columns.value),
-        })
-      },
+      onChange: () => notifyChange(),
     })
     const selection = useSelection(treeRows.flatRows)
     const ctxMenu = useContextMenu(treeRows, selection)
@@ -461,6 +470,19 @@ export default defineComponent({
       getData: () => snapshot(treeRows.rows.value),
       getColumns: () => snapshot(treeRows.columns.value),
       addRow: () => treeRows.addRow(),
+      /** 清空所有行（保留列定义） */
+      clear: () => {
+        if (frozen()) return
+        treeRows.rows.value = []
+        notifyChange()
+      },
+      /** 删除顶层第 index 行 */
+      removeRow: (index: number) => {
+        if (frozen()) return
+        if (index < 0 || index >= treeRows.rows.value.length) return
+        treeRows.rows.value.splice(index, 1)
+        notifyChange()
+      },
       undo: () => undo(),
       redo: () => redo(),
       canUndo: () => canUndo.value,
@@ -474,6 +496,9 @@ export default defineComponent({
           isDragging.value && t.m('dragging'),
           props.disabled && t.m('disabled'),
           props.readonly && t.m('readonly'),
+          props.bordered && t.m('bordered'),
+          props.size === 'small' && t.m('small'),
+          !props.showRowNumber && t.m('no-index'),
         ]}
         style={rootStyle.value}
         ref={tableRef}
@@ -646,6 +671,13 @@ export default defineComponent({
                 </tr>
               )
             })}
+            {flatRows.value.length === 0 && (
+              <tr class={t.e('empty-row')}>
+                <td class={t.e('empty')} colspan={colCount.value + 2}>
+                  {slots.empty ? slots.empty() : <span class={t.e('empty-text')}>暂无数据</span>}
+                </td>
+              </tr>
+            )}
           </tbody>
           <tfoot>
             <tr>
