@@ -3,6 +3,7 @@ import './SupperTable.scss'
 import EditableText from './EditableText'
 import KCheckbox from '@/components/checkbox/index'
 import KIcon from '@/components/icon/index'
+import KLoading from '@/components/loading/index'
 import KDialog from '@/components/dialog'
 import KForm, { KFormItem } from '@/components/form/index'
 import KInput from '@/components/input/index'
@@ -17,7 +18,7 @@ import { useColumnResize } from './useColumnResize'
 import { useHistory } from './useHistory'
 import { createBem } from '../../utils/createBem'
 import { TYPE_LABELS, DEFAULT_COLUMNS, DEFAULT_ROWS, MIN_COL_WIDTH } from './constants'
-import type { Column, ColumnType, NavDirection } from './types'
+import type { Column, ColumnType, NavDirection, RowNode } from './types'
 
 const t = createBem('supper-table')
 const cm = createBem('ctx-menu')
@@ -33,9 +34,53 @@ export default defineComponent({
       type: Number,
       default: DEFAULT_ROWS,
     },
+    /** 受控列定义（配合 @update:columns） */
+    columns: {
+      type: Array as PropType<Column[]>,
+      default: undefined,
+    },
+    /** 受控行数据（配合 @update:data） */
+    data: {
+      type: Array as PropType<RowNode[]>,
+      default: undefined,
+    },
+    /** 只读：禁止编辑与行列增删，但仍可选中、滚动、拖列宽 */
+    readonly: { type: Boolean, default: false },
+    /** 禁用：连选中、右键菜单、拖拽填充都不可用（比 readonly 更彻底） */
+    disabled: { type: Boolean, default: false },
+    /** 加载中：显示遮罩，底层数据仍在（只是交互被挡） */
+    loading: { type: Boolean, default: false },
+    /** 固定高度（数字按 px），超出滚动 */
+    height: { type: [Number, String] as PropType<number | string>, default: undefined },
+    /** 最大高度（数字按 px），超出滚动；与 height 同时存在时以 height 为准 */
+    maxHeight: { type: [Number, String] as PropType<number | string>, default: undefined },
   },
-  setup(props) {
-    const treeRows = useTreeRows(props)
+  emits: ['update:data', 'update:columns', 'change', 'cell-change'],
+  setup(props, { emit, expose }) {
+    /* 深拷贝后再抛出去：外部拿到的是快照，
+       避免它直接改我们的内部树（那会绕过 watch、状态不同步） */
+    /* 注意：.tsx 里不能写 <T>(v: T) => … 的泛型箭头，
+       会被 parser 当成 JSX 标签，所以用 function 声明 */
+    function snapshot<T>(v: T): T {
+      return JSON.parse(JSON.stringify(v))
+    }
+
+    const treeRows = useTreeRows({
+      defaultColumns: props.defaultColumns,
+      defaultRows: props.defaultRows,
+      columns: props.columns,
+      data: props.data,
+      readonly: props.readonly,
+      disabled: props.disabled,
+      onChange: () => {
+        emit('update:data', snapshot(treeRows.rows.value))
+        emit('update:columns', snapshot(treeRows.columns.value))
+        emit('change', {
+          rows: snapshot(treeRows.rows.value),
+          columns: snapshot(treeRows.columns.value),
+        })
+      },
+    })
     const selection = useSelection(treeRows.flatRows)
     const ctxMenu = useContextMenu(treeRows, selection)
     const columnModal = useColumnModal(treeRows)
@@ -65,6 +110,12 @@ export default defineComponent({
     const tableRef = ref<HTMLDivElement | null>(null)
     const { startResize, guideX } = useColumnResize(treeRows.columnWidths, tableRef)
     const { undo } = useHistory(treeRows.rows, treeRows.columns, treeRows.columnWidths)
+
+    /** 包一层 setCell：单元格写入统一从这里过，顺便派发 cell-change */
+    function commitCell(node: { id: number }, c: number, value: string) {
+      setCell(node as never, c, value)
+      emit('cell-change', node.id, c, value)
+    }
 
     const {
       columns,
@@ -389,9 +440,36 @@ export default defineComponent({
       })
     }
 
+    /* 尺寸统一走一处：数字按 px，字符串原样（可传 60vh / calc(...)） */
+    const toCss = (v?: number | string) => (v == null ? undefined : typeof v === 'number' ? `${v}px` : v)
+    const rootStyle = computed(() => {
+      const h = toCss(props.height)
+      const mh = toCss(props.maxHeight)
+      return {
+        ...(h ? { height: h } : {}),
+        ...(!h && mh ? { maxHeight: mh } : {}),
+        ...(h || mh ? { overflow: 'auto' } : {}),
+      }
+    })
+
+    /* 对外暴露常规操作，业务不必自己摸内部 ref */
+    expose({
+      /** 取当前数据快照（深拷贝，外部改它不会影响表内） */
+      getData: () => snapshot(treeRows.rows.value),
+      getColumns: () => snapshot(treeRows.columns.value),
+      addRow: () => treeRows.addRow(),
+      undo: () => undo(),
+    })
+
     return () => (
       <div
-        class={[t.b, isDragging.value && t.m('dragging')]}
+        class={[
+          t.b,
+          isDragging.value && t.m('dragging'),
+          props.disabled && t.m('disabled'),
+          props.readonly && t.m('readonly'),
+        ]}
+        style={rootStyle.value}
         ref={tableRef}
         onKeydown={onKeydown}
         onCopy={onCopy}
@@ -403,6 +481,11 @@ export default defineComponent({
           insertRowIndex.value = null
         }}
       >
+        {props.loading && (
+          <div class={t.e('loading')}>
+            <KLoading local modelValue={true} type="primary" size={28} background="transparent" />
+          </div>
+        )}
         <table class={t.e('table')}>
           <thead>
             <tr>
@@ -533,7 +616,8 @@ export default defineComponent({
                           col={c}
                           active={active}
                           richText={columns.value[c]?.type === 'text'}
-                          onEdit={(v: string) => setCell(fr.node, c, v)}
+                          editable={!props.readonly && !props.disabled}
+                          onEdit={(v: string) => commitCell(fr.node, c, v)}
                           onNavigate={onNavigate}
                           onEnter={() => onNavigate('down')}
                           onFocus={() => setFocusedCell(fr.node.id, c)}

@@ -287,3 +287,37 @@
   }
 }
 
+
+/* ===== 三态视觉 ===== */
+.supper-table {
+  position: relative;
+
+  /* 禁用：整体变淡 + 禁止选中（数据层已拦写，这里只管视觉与光标） */
+  &.supper-table--disabled {
+    opacity: 0.6;
+    user-select: none;
+
+    td,
+    th {
+      cursor: not-allowed;
+    }
+  }
+
+  /* 只读：外观不变，只是没有「可编辑」的手感 */
+  &.supper-table--readonly {
+    td {
+      cursor: default;
+    }
+  }
+
+  /* 加载遮罩：绝对定位覆盖表格区域，挡住点击但保留可见数据 */
+  &__loading {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.6);
+  }
+}

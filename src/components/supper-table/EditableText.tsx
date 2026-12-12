@@ -16,6 +16,8 @@ export default defineComponent({
     active: { type: Boolean, default: false },
     /** 文本列开启富文本：contentEditable=true + innerHTML 同步 + 选中文字弹 KFormatBar */
     richText: { type: Boolean, default: false },
+    /** 是否允许编辑：readonly / disabled 时置 false，从浏览器层直接禁掉输入 */
+    editable: { type: Boolean, default: true },
   },
   emits: {
     edit: (_value: string) => true,
@@ -37,11 +39,26 @@ export default defineComponent({
       return props.richText ? node.innerHTML : (node.textContent ?? '')
     }
 
-    onMounted(() => {
+    /* 真正的"能不能输入"由这里决定：contentEditable=false 时浏览器直接拒绝键入，
+       比在 onEdit 里早退更彻底（早退只能拦住"提交"，拦不住屏幕上的输入过程） */
+    const applyEditable = () => {
       const node = el.value
       if (!node) return
-      node.contentEditable = props.richText ? 'true' : 'plaintext-only'
-      setContent(node, props.value)
+      node.contentEditable = props.editable ? (props.richText ? 'true' : 'plaintext-only') : 'false'
+    }
+
+    onMounted(() => {
+      applyEditable()
+      const node = el.value
+      if (node) setContent(node, props.value)
+    })
+
+    watch([() => props.editable, () => props.richText], () => {
+      if (!props.editable) {
+        editing.value = false          // 正在编辑时被切成只读，立刻退出编辑态
+        if (el.value) el.value.blur()
+      }
+      applyEditable()
     })
 
     watch(

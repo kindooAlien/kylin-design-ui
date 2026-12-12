@@ -56,6 +56,14 @@ export type MenuState =
 
 /** Public props of the SupperTable component. */
 export interface SupperTableProps {
+  /** 非受控：初始列定义 */
   defaultColumns?: Column[]
+  /** 非受控：初始行数 */
   defaultRows?: number
+  /** 受控：列定义（传了就以它为准，配合 @update:columns 使用） */
+  columns?: Column[]
+  /** 受控：行数据（传了就以它为准，配合 @update:data 使用） */
+  data?: RowNode[]
+  /** 只读：禁止编辑单元格与行列增删，仅可浏览与选中 */
+  readonly?: boolean
 }
