@@ -5,8 +5,7 @@ import { useTheme } from '@/composables/useTheme'
 import KScrollBar from '@/components/scrollbar/index'
 import KMenu from '@/components/menu/index'
 import type { MenuItem } from '@/components/menu/index'
-import logoLightUrl from '@/assets/logo-light@2x.png'
-import logoDarkUrl from '@/assets/logo-dark@2x.png'
+import logoUrl from '@/assets/logo.svg'   // 官网同款矢量 Logo（素底彩鳞）
 
 const router = useRouter()
 
@@ -180,7 +179,7 @@ const pageTitle = computed(() => {
     />
     <aside class="sidebar" :class="{ 'is-open': sidebarOpen }">
       <div class="sidebar-logo-wrap" @click="goHome">
-        <img class="sidebar-logo" :src="isDark() ? logoDarkUrl : logoLightUrl" alt="Kylin Design UI" />
+        <img class="sidebar-logo" :src="logoUrl" alt="Kylin Design UI" />
         <div class="sidebar-logo-name">
           <span class="sidebar-logo-name__title">Kylin Design UI</span>
           <span class="sidebar-logo-name__sub">Vue3 Enterprise UI</span>
@@ -281,16 +280,15 @@ const pageTitle = computed(() => {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  // gap: 24px;
-  // padding: 24px 16px 16px;
-  padding: 16px 0;
+  /* 顶部不留白：Logo 直接贴边，视觉上更紧凑 */
+  padding: 0 0 16px;
   border-right: 1px solid var(--k-color-border-light);
   background: var(--k-color-bg);
 }
 
 .sidebar-logo-wrap {
   display: flex;
-  padding: 14px 16px;
+  padding: 16px;
   flex-direction: row;
   align-items: center;
   gap: 10px;
