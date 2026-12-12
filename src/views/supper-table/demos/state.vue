@@ -29,8 +29,8 @@ const loading = ref(false)
       :disabled="disabled"
       :readonly="readonly"
       :loading="loading"
-      :max-height="320"
-      :default-rows="5"
+      :max-height="220"
+      :default-rows="18"
     />
   </div>
 </template>

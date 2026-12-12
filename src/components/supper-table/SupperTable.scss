@@ -321,3 +321,17 @@
     background: rgba(255, 255, 255, 0.6);
   }
 }
+
+/* ===== 表头吸顶 =====
+   配合 height / maxHeight 的滚动容器使用：滚动时表头留在顶部。
+   注意 sticky 在 table 上要求祖先没有 overflow: hidden，
+   所以滚动容器必须是 .supper-table 本身（我们就是这么做的）。 */
+.supper-table {
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    /* sticky 元素必须有不透明背景，否则会透出下面的行 */
+    background: var(--k-color-bg-secondary);
+  }
+}
