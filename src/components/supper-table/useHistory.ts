@@ -1,4 +1,4 @@
-import { ref, watch, onMounted, onUnmounted, type Ref } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted, type Ref } from 'vue'
 import type { Column, RowNode } from './types'
 
 interface Snapshot {
@@ -30,6 +30,9 @@ export function useHistory(
   columnWidths: Ref<number[]>,
 ) {
   const stack = ref<Snapshot[]>([])
+  /* 重做栈：撤销时把"撤销前"的状态推进来，redo 时弹出去还原。
+     任何新的编辑动作都会清空它（历史分叉后不能再重做旧分支） */
+  const future = ref<Snapshot[]>([])
   let recording = true
   let timer: ReturnType<typeof setTimeout> | null = null
 
@@ -41,6 +44,7 @@ export function useHistory(
     }
   }
   function push() {
+    future.value = []      // 新动作产生后，旧的重做分支作废
     stack.value.push(cloneSnapshot(current()))
     if (stack.value.length > 200) stack.value.shift()
   }
@@ -71,6 +75,8 @@ export function useHistory(
   function undo() {
     flush()
     if (stack.value.length < 2) return
+    /* 先把当前状态存入 future，redo 才能回来 */
+    future.value.push(cloneSnapshot(current()))
     stack.value.pop()
     const prev = stack.value[stack.value.length - 1]
     recording = false
@@ -80,9 +86,21 @@ export function useHistory(
     recording = true
   }
 
+  function redo() {
+    if (!future.value.length) return
+    const next = future.value.pop()!
+    /* 重做也要能被撤销，所以把当前状态压回 stack */
+    stack.value.push(cloneSnapshot(current()))
+    recording = false
+    rows.value = cloneSnapshot(next).rows
+    columns.value = next.columns.map((c) => ({ ...c }))
+    columnWidths.value = [...next.columnWidths]
+    recording = true
+  }
+
   onUnmounted(() => {
     if (timer) clearTimeout(timer)
   })
 
-  return { undo }
+  return { undo, redo, canUndo: computed(() => stack.value.length > 1), canRedo: computed(() => future.value.length > 0) }
 }

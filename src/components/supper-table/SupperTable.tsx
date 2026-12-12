@@ -109,7 +109,10 @@ export default defineComponent({
     } = fillDrag
     const tableRef = ref<HTMLDivElement | null>(null)
     const { startResize, guideX } = useColumnResize(treeRows.columnWidths, tableRef)
-    const { undo } = useHistory(treeRows.rows, treeRows.columns, treeRows.columnWidths)
+    const { undo, redo, canUndo, canRedo } = useHistory(treeRows.rows, treeRows.columns, treeRows.columnWidths)
+
+    /** disabled 时连"选中/拖拽/菜单"都不该有反应（比 readonly 更彻底） */
+    const frozen = () => props.disabled
 
     /** 包一层 setCell：单元格写入统一从这里过，顺便派发 cell-change */
     function commitCell(node: { id: number }, c: number, value: string) {
@@ -179,7 +182,7 @@ export default defineComponent({
     // 左键 / 右键列表头共用的选中逻辑：选中该列、清旧单元格、聚焦首格
     function activateColumn(c: number) {
       ;(document.activeElement as HTMLElement | null)?.blur()
-      selectColumn(c)
+      if (!frozen()) selectColumn(c)
       clearAll()
       const first = flatRows.value[0]
       if (first) focusCellAt(first.node.id, c)
@@ -416,7 +419,7 @@ export default defineComponent({
       nextTick(() => {
         const last = flatRows.value[flatRows.value.length - 1]
         if (!last) return
-        selectRow(last)
+        if (!frozen()) selectRow(last)
         clearAll()
         focusCellAt(last.node.id, col)
       })
@@ -427,13 +430,13 @@ export default defineComponent({
       nextTick(() => {
         const lastCol = columns.value.length - 1
         if (lastCol < 0) return
-        selectColumn(lastCol)
+        if (!frozen()) selectColumn(lastCol)
         clearAll()
         // land on the same row the user was editing (first row when none) and
         // make it the column's active cell so only that one cell is bordered
         const targetRowId = rowId ?? flatRows.value[0]?.node.id ?? null
         if (targetRowId !== null) {
-          activeCell.value = { rowId: targetRowId, col: lastCol }
+          if (!frozen()) activeCell.value = { rowId: targetRowId, col: lastCol }
           focusCellAt(targetRowId, lastCol)
         }
         scrollToRight()
@@ -459,6 +462,9 @@ export default defineComponent({
       getColumns: () => snapshot(treeRows.columns.value),
       addRow: () => treeRows.addRow(),
       undo: () => undo(),
+      redo: () => redo(),
+      canUndo: () => canUndo.value,
+      canRedo: () => canRedo.value,
     })
 
     return () => (
@@ -574,7 +580,7 @@ export default defineComponent({
                     {hoverIndex.value ? (
                       <KCheckbox
                         checked={checked}
-                        onChange={() => toggleCheck(fr.node.id)}
+                        onChange={() => { if (!frozen()) toggleCheck(fr.node.id) }}
                       />
                     ) : (
                       <span class={t.e('index-num')}>{fr.label}</span>
@@ -604,7 +610,7 @@ export default defineComponent({
                         onMousedown={(e: MouseEvent) => {
                           startSelectDrag(e, rIdx, c)
                           setFocusedCell(fr.node.id, c)
-                          selectRow(fr)
+                          if (!frozen()) selectRow(fr)
                         }}
                         onContextmenu={(e: MouseEvent) =>
                           openRowMenu(e, fr, c)
@@ -629,7 +635,7 @@ export default defineComponent({
                             corner.c === c ? (
                             <div
                               class={t.e('fill-handle')}
-                              onMousedown={(e: MouseEvent) => startFillDrag(e)}
+                              onMousedown={(e: MouseEvent) => { if (!frozen()) startFillDrag(e) }}
                             />
                           ) : null
                         })()}
