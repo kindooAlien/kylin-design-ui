@@ -1,8 +1,13 @@
 <script setup lang="ts">
+import { ref } from "vue"
 import DemoBlock from '@/components/demo-block.vue'
 import KButton from '@/components/button/index'
 import KButtonGroup from '@/components/button-group/index'
 import APITable from '@/components/api-table/index.vue'
+import KTab from '@/components/tab/index'
+import KTabPane from '@/components/tab/pane'
+import DocCode from '@/components/doc-code.vue'
+import { codeLayers, codeLoading, codeUnderline } from './impl-snippets'
 import { apiProps, apiEmits, apiSlots } from './api-data'
 import SquareButtonDemo from './demos/square-button.vue'
 import HrefButtonsDemo from './demos/href-buttons.vue'
@@ -23,12 +28,16 @@ import linkButtonsCode from './demos/link-buttons.vue?raw'
 import hrefButtonsCode from './demos/href-buttons.vue?raw'
 import buttonGroupCode from './demos/button-group.vue?raw'
 import squareButtonCode from './demos/square-button.vue?raw'
+
+const tab = ref("demo")
 </script>
 
 <template>
   <section class="button-demo">
     <h1>Button 组件用例</h1>
     <p>参考 Element Plus Button 风格的演示。</p>
+    <KTab v-model="tab" class="btn-demo__tabs">
+      <KTabPane k="demo" label="组件用例">
 
     <DemoBlock title="默认按钮" description="default 白底灰字。" :code="defaultButtonCode">
       <KButton>Default</KButton>
@@ -190,6 +199,52 @@ import squareButtonCode from './demos/square-button.vue?raw'
       <h2>API</h2>
       <APITable :props="apiProps" :emits="apiEmits" :slots="apiSlots" />
     </section>
+      </KTabPane>
+      <KTabPane k="impl" label="实现原理">
+
+        <h3 class="impl__h3">01 属性正交：类名组合，不做枚举</h3>
+        <p class="impl__p">
+          <code>type</code>（6 种语义）× <code>size</code>（4 档）× 形状修饰（plain/round/circle/square）
+          + 状态（disabled/loading/text/link）各自生成类名再组合。
+          新增语义色只加 token，不用补尺寸/形状的组合矩阵。
+        </p>
+        <DocCode :code="codeLayers" lang="vue" title="实现：类名组合" />
+
+        <h3 class="impl__h3">02 loading：三件事必须一起做</h3>
+        <p class="impl__p">
+          <b>阻止重复点击</b>（否则提交两次）、<b>用菊花替换原图标</b>（而不是并排挤在一起）、
+          <b>保留原宽度</b>（否则 loading 时按钮缩水、布局跳动）。
+          而且 <code>disabled</code> 与 loading 要在<b>样式和事件两处</b>都拦。
+        </p>
+        <DocCode :code="codeLoading" lang="vue" title="实现：loading 三要素" />
+
+        <h3 class="impl__h3">03 link 按钮：下划线的两种状态</h3>
+        <p class="impl__p">
+          <code>link</code> 默认 hover 才出下划线，<code>underline</code> 让它常显。
+          左间距走 <code>--k-btn-link-gap</code> 变量而非写死，放进 flex 容器时可置 0 ——
+          避免 <code>gap</code> + <code>margin</code> 双倍间距。
+        </p>
+        <DocCode :code="codeUnderline" lang="scss" title="实现：下划线" />
+
+        <h3 class="impl__h3">04 已知取舍</h3>
+        <ul class="impl__list">
+          <li><b>loading 不阻止表单提交</b>：只拦按钮点击，回车提交要靠业务自己拦。</li>
+          <li><b>没有点击节流</b>：非 loading 场景连点仍会触发多次 click。</li>
+          <li><b>图标位置只有左右两侧</b>，不支持图标在文字上方等复杂排版。</li>
+        </ul>
+
+        <h3 class="impl__h3">05 面试速记</h3>
+        <dl class="impl__qa">
+          <dt>Q1 按钮的样式矩阵怎么控制？</dt>
+          <dd>语义/尺寸/形状/状态四组正交属性生成类名组合，避免枚举爆炸；新增语义色只加 token。</dd>
+          <dt>Q2 loading 态要注意什么？</dt>
+          <dd>拦重复点击、替换图标、保持原有宽度；样式与事件都要拦。</dd>
+          <dt>Q3 link 按钮的下划线怎么实现两种行为？</dt>
+          <dd><code>:hover</code> 一条规则、<code>.is-underline</code> 一条规则叠加；间距走变量可覆盖。</dd>
+        </dl>
+
+      </KTabPane>
+    </KTab>
   </section>
 </template>
 
@@ -238,5 +293,67 @@ import squareButtonCode from './demos/square-button.vue?raw'
   margin: 12px 0 8px;
   font-size: 13px;
   color: var(--k-color-text-secondary);
+}
+
+.btn-demo__tabs {
+  margin-bottom: 24px;
+}
+
+.impl__h3 {
+  margin: 28px 0 10px;
+  padding-left: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+  border-left: 3px solid var(--k-color-primary);
+}
+
+.impl__p {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  line-height: 1.9;
+  color: var(--k-color-text);
+}
+
+.impl__list {
+  margin: 0 0 12px;
+  padding-left: 20px;
+
+  li {
+    margin: 6px 0;
+    font-size: 13.5px;
+    line-height: 1.9;
+  }
+}
+
+.impl__p code,
+.impl__list code,
+.impl__qa code {
+  padding: 1px 5px;
+  font-family: 'SFMono-Regular', Consolas, Menlo, monospace;
+  font-size: 12.5px;
+  color: var(--k-color-primary);
+  background: var(--k-color-bg-secondary);
+  border-radius: 4px;
+}
+
+.impl__qa {
+  margin: 0 0 12px;
+
+  dt {
+    margin-top: 14px;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.9;
+  }
+
+  dd {
+    margin: 4px 0 0;
+    padding-left: 12px;
+    font-size: 13.5px;
+    line-height: 1.9;
+    color: var(--k-color-text-secondary);
+    border-left: 2px solid var(--k-color-border);
+  }
 }
 </style>

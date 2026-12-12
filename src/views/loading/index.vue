@@ -7,6 +7,10 @@ import KLoading, { type KLoadingSemanticType } from '@/components/loading/index'
 import { Loading } from '@/components/loading/useLoading'
 import KIcon from '@/components/icon/index'
 import APITable from '@/components/api-table/index.vue'
+import KTab from '@/components/tab/index'
+import KTabPane from '@/components/tab/pane'
+import DocCode from '@/components/doc-code.vue'
+import { codeDirective, codeContainer, codeSpinner } from './impl-snippets'
 import ThemeSwitch from './demos/ThemeSwitch.vue'
 import DirectiveDemo from './demos/directive.vue'
 import { apiProps, apiEmits, apiSlots } from './api-data'
@@ -81,6 +85,8 @@ import serviceCode from './demos/service.vue?raw'
 import directiveCode from './demos/directive.vue?raw'
 import maskTypeCode from './demos/mask-type.vue?raw'
 import MaskTypeDemo from './demos/mask-type.vue'
+
+const tab = ref("demo")
 </script>
 
 <template>
@@ -90,6 +96,8 @@ import MaskTypeDemo from './demos/mask-type.vue'
     <p class="loading-demo__tip">提示：每个用例右上角用 KSwitch 切换「暗色 / 亮色」（默认暗色）：暗色遮罩为半透明黑，亮色遮罩为半透明白，便于直观对比。</p>
 
     <!-- 1. type 语义色 -->
+    <KTab v-model="tab" class="loading-demo__tabs">
+      <KTabPane k="demo" label="组件用例">
     <DemoBlock title="type 语义色" description="菊花与底部文字随 type（primary / success / info / warning / error）变色。" :code="typeColorsCode">
       <div class="case-head">
         <ThemeSwitch v-model="isDarkColors" />
@@ -285,6 +293,58 @@ import MaskTypeDemo from './demos/mask-type.vue'
       <h2>API</h2>
       <APITable :props="apiProps" :emits="apiEmits" :slots="apiSlots" />
     </section>
+      </KTabPane>
+      <KTabPane k="impl" label="实现原理">
+
+        <h3 class="impl__h3">01 指令：vnode 只建一次，更新只 render</h3>
+        <p class="impl__p">
+          <code>v-loading</code> 的三步：<code>mounted</code> 建容器并 render、
+          <code>updated</code> 只重新 render（不重建容器）、
+          <code>unmounted</code> 用 <code>render(null, container)</code> 卸载。
+        </p>
+        <p class="impl__p">
+          最后一步最容易被漏：<b>只把 DOM remove 掉不等于销毁组件</b>，
+          组件实例、事件监听、定时器都会残留。正确姿势是 <code>render(null)</code>。
+        </p>
+        <DocCode :code="codeDirective" lang="ts" title="实现：指令三阶段" />
+
+        <h3 class="impl__h3">02 为什么要多包一层容器 div</h3>
+        <p class="impl__p">
+          指令只能拿到宿主 DOM，而组件需要独立渲染根。包一层 div 后，
+          卸载时 <code>render(null)</code> 只影响这层，不会把宿主的原有内容一起清掉。
+          容器还要 <code>absolute + inset: 0</code>（父级 relative），
+          否则遮罩会把宿主高度撑开。
+        </p>
+        <DocCode :code="codeContainer" lang="ts" title="实现：容器与定位" />
+
+        <h3 class="impl__h3">03 菊花：三种动画走 CSS，不走 JS</h3>
+        <p class="impl__p">
+          spinner / circle / arc 共用一套 DOM，靠 class 切换动画。
+          用 CSS 动画（<code>transform</code> / <code>opacity</code>）才能交给合成线程，
+          滚动与重排时都不掉帧；JS 逐帧改属性则一定卡。
+        </p>
+        <DocCode :code="codeSpinner" lang="vue" title="实现：菊花结构" />
+
+        <h3 class="impl__h3">04 已知取舍</h3>
+        <ul class="impl__list">
+          <li><b>没有「延迟显示」与「最短展示时长」</b>：接口很快时会出现一闪而过的闪烁，
+            常见做法是 <code>delay</code> + <code>minDuration</code>。</li>
+          <li><b>指令只能作用于单个元素</b>，没有全屏指令模式（需用组件形态）。</li>
+          <li><b>容器需要宿主自己保证 <code>position: relative</code></b>，否则遮罩定位会跑偏。</li>
+        </ul>
+
+        <h3 class="impl__h3">05 面试速记</h3>
+        <dl class="impl__qa">
+          <dt>Q1 怎么用指令实现 loading？</dt>
+          <dd>mounted 建容器 + render，updated 重新 render，unmounted 用 <code>render(null)</code> 销毁。</dd>
+          <dt>Q2 为什么不能直接 remove DOM 卸载？</dt>
+          <dd>组件实例与副作用不会被回收，必须走 <code>render(null)</code>。</dd>
+          <dt>Q3 loading 闪烁怎么治？</dt>
+          <dd>延迟显示（如 200ms 内完成的请求不显示）+ 最短展示时长。</dd>
+        </dl>
+
+      </KTabPane>
+    </KTab>
   </section>
 </template>
 
@@ -354,6 +414,68 @@ import MaskTypeDemo from './demos/mask-type.vue'
       font-size: 20px;
       font-weight: 600;
     }
+  }
+}
+
+.loading-demo__tabs {
+  margin-bottom: 24px;
+}
+
+.impl__h3 {
+  margin: 28px 0 10px;
+  padding-left: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+  border-left: 3px solid var(--k-color-primary);
+}
+
+.impl__p {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  line-height: 1.9;
+  color: var(--k-color-text);
+}
+
+.impl__list {
+  margin: 0 0 12px;
+  padding-left: 20px;
+
+  li {
+    margin: 6px 0;
+    font-size: 13.5px;
+    line-height: 1.9;
+  }
+}
+
+.impl__p code,
+.impl__list code,
+.impl__qa code {
+  padding: 1px 5px;
+  font-family: 'SFMono-Regular', Consolas, Menlo, monospace;
+  font-size: 12.5px;
+  color: var(--k-color-primary);
+  background: var(--k-color-bg-secondary);
+  border-radius: 4px;
+}
+
+.impl__qa {
+  margin: 0 0 12px;
+
+  dt {
+    margin-top: 14px;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.9;
+  }
+
+  dd {
+    margin: 4px 0 0;
+    padding-left: 12px;
+    font-size: 13.5px;
+    line-height: 1.9;
+    color: var(--k-color-text-secondary);
+    border-left: 2px solid var(--k-color-border);
   }
 }
 </style>

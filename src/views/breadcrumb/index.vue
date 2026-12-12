@@ -1,6 +1,11 @@
 <script setup lang="ts">
+import { ref } from "vue"
 import DemoBlock from '@/components/demo-block.vue'
 import APITable from '@/components/api-table/index.vue'
+import KTab from '@/components/tab/index'
+import KTabPane from '@/components/tab/pane'
+import DocCode from '@/components/doc-code.vue'
+import { codePriority, codeLast, codeSeparator } from './impl-snippets'
 import BasicDemo from './demos/basic.vue'
 import IconBarDemo from './demos/icon-bar.vue'
 import SeparatorDemo from './demos/separator.vue'
@@ -18,12 +23,16 @@ import showCode from './demos/show.vue?raw'
 import slotsCode from './demos/slots.vue?raw'
 import clickCode from './demos/click.vue?raw'
 import { apiProps, apiEmits, apiSlots } from './api-data'
+
+const tab = ref("demo")
 </script>
 
 <template>
   <section class="breadcrumb-demo">
     <h1>Breadcrumb 组件用例</h1>
     <p>显示当前页面在系统层级结构中的位置，并能逐级返回到各上级页面。支持数据驱动、自定义分隔符、图标与折叠省略。</p>
+    <KTab v-model="tab" class="bc__tabs">
+      <KTabPane k="demo" label="组件用例">
 
     <DemoBlock title="基础用法" description="通过 :items 传入面包屑数据，末项自动高亮为当前页，其余带 path 的项可点击跳转。" :code="basicCode">
       <BasicDemo />
@@ -63,6 +72,53 @@ import { apiProps, apiEmits, apiSlots } from './api-data'
       <h3>KBreadcrumb Props</h3>
       <APITable :props="apiProps" :emits="apiEmits" :slots="apiSlots" />
     </section>
+      </KTabPane>
+      <KTabPane k="impl" label="实现原理">
+
+        <h3 class="impl__h3">01 跳转优先级：href &gt; to &gt; path</h3>
+        <p class="impl__p">
+          三种目标并存：<code>href</code> 走原生链接（可新窗口、可被爬虫识别），
+          <code>to</code> / <code>path</code> 走 <code>router-link</code>（不刷新页面）。
+          不合成一个统一字段，是因为两者的语义本就不同。
+        </p>
+        <DocCode :code="codePriority" lang="ts" title="实现：三种跳转目标" />
+
+        <h3 class="impl__h3">02 末项：自动高亮且强制不可点</h3>
+        <p class="impl__p">
+          末项是"当前页"，即使数据里给了 <code>to</code> 也要降级成文本 ——
+          否则用户点最后一个会把当前页再 push 一次，history 里堆满重复记录。
+          判定用<b>下标</b>而不是"有没有 to"。
+        </p>
+        <DocCode :code="codeLast" lang="ts" title="实现：末项处理" />
+
+        <h3 class="impl__h3">03 分隔符：项之间才有，不是 CSS 去掉最后一个</h3>
+        <p class="impl__p">
+          <code>separator</code> 默认斜杠，<code>iconSeparator</code> 为 true 时按图标名渲染。
+          分隔符只在项之间出现，循环里先判 <code>isLast</code> 再决定渲染 ——
+          比"渲染完再靠 CSS 隐藏最后一个"更可靠（不会因为换行/布局失效）。
+        </p>
+        <DocCode :code="codeSeparator" lang="vue" title="实现：分隔符" />
+
+        <h3 class="impl__h3">04 已知取舍</h3>
+        <ul class="impl__list">
+          <li><b>不自动读取路由生成面包屑</b>：完全由 <code>items</code> 驱动，层级要业务自己拼。</li>
+          <li><b>没有折叠（…）能力</b>：层级很深时会撑满一行。</li>
+          <li><b>disabled 项只做视觉禁用</b>，仍会渲染成可聚焦元素吗？——当前直接当文本处理，不参与键盘导航。</li>
+          <li><b>无 <code>aria-current="page"</code></b>，读屏器不知道哪一项是当前页。</li>
+        </ul>
+
+        <h3 class="impl__h3">05 面试速记</h3>
+        <dl class="impl__qa">
+          <dt>Q1 面包屑怎么同时支持站内路由和外链？</dt>
+          <dd>按 href &gt; to &gt; path 决定渲染 <code>&lt;a&gt;</code> 还是 <code>router-link</code>，语义不同不合并。</dd>
+          <dt>Q2 末项为什么强制不可点？</dt>
+          <dd>末项是当前页，可点会导致重复 push、history 冗余；判定用下标而不是有无 to。</dd>
+          <dt>Q3 分隔符为什么在循环里判？</dt>
+          <dd>只在项之间出现，靠 CSS 隐藏最后一个在换行/布局变化时容易失效。</dd>
+        </dl>
+
+      </KTabPane>
+    </KTab>
   </section>
 </template>
 
@@ -95,6 +151,68 @@ import { apiProps, apiEmits, apiSlots } from './api-data'
       font-size: 16px;
       font-weight: 600;
     }
+  }
+}
+
+.bc__tabs {
+  margin-bottom: 24px;
+}
+
+.impl__h3 {
+  margin: 28px 0 10px;
+  padding-left: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+  border-left: 3px solid var(--k-color-primary);
+}
+
+.impl__p {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  line-height: 1.9;
+  color: var(--k-color-text);
+}
+
+.impl__list {
+  margin: 0 0 12px;
+  padding-left: 20px;
+
+  li {
+    margin: 6px 0;
+    font-size: 13.5px;
+    line-height: 1.9;
+  }
+}
+
+.impl__p code,
+.impl__list code,
+.impl__qa code {
+  padding: 1px 5px;
+  font-family: 'SFMono-Regular', Consolas, Menlo, monospace;
+  font-size: 12.5px;
+  color: var(--k-color-primary);
+  background: var(--k-color-bg-secondary);
+  border-radius: 4px;
+}
+
+.impl__qa {
+  margin: 0 0 12px;
+
+  dt {
+    margin-top: 14px;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.9;
+  }
+
+  dd {
+    margin: 4px 0 0;
+    padding-left: 12px;
+    font-size: 13.5px;
+    line-height: 1.9;
+    color: var(--k-color-text-secondary);
+    border-left: 2px solid var(--k-color-border);
   }
 }
 </style>

@@ -1,6 +1,11 @@
 <script setup lang="ts">
+import { ref } from "vue"
 import DemoBlock from '@/components/demo-block.vue'
 import APITable from '@/components/api-table/index.vue'
+import KTab from '@/components/tab/index'
+import KTabPane from '@/components/tab/pane'
+import DocCode from '@/components/doc-code.vue'
+import { codeTypeEffect, codeIconMap, codeClosable, codeLayout } from './impl-snippets'
 import { apiProps, apiEvents, apiSlots } from './api-data'
 import VariantsDemo from './demos/variants.vue'
 import variantsCode from './demos/variants.vue?raw'
@@ -24,12 +29,16 @@ import CustomStyleDemo from './demos/custom-style.vue'
 import customStyleCode from './demos/custom-style.vue?raw'
 import CustomEffectDemo from './demos/custom-effect.vue'
 import customEffectCode from './demos/custom-effect.vue?raw'
+
+const tab = ref("demo")
 </script>
 
 <template>
   <section class="alert-demo">
     <h1>Alert 组件用例</h1>
     <p>抽离自 admin-school-dashboard 的 Alert。</p>
+    <KTab v-model="tab" class="alert-demo__tabs">
+      <KTabPane k="demo" label="组件用例">
 
     <DemoBlock
       title="四种变体"
@@ -91,6 +100,62 @@ import customEffectCode from './demos/custom-effect.vue?raw'
       <h2>API</h2>
       <APITable :props="apiProps" :emits="apiEvents" :slots="apiSlots" />
     </section>
+
+      </KTabPane>
+
+      <KTabPane k="impl" label="实现原理">
+        <h3 class="impl__h3">01 语义与视觉分离：type × effect 两个正交维度</h3>
+        <p class="impl__p">
+          <code>type</code> 管语义（5 种），<code>effect</code> 管呈现强度（浅底 / 描边 / 深底 / 自定义）。
+          拆成两个维度后，5 × 4 的组合不需要 20 个枚举值，新增一种语义色也不用为四种呈现各写一遍样式。
+        </p>
+        <DocCode :code="codeTypeEffect" lang="ts" title="设计：两个正交维度" />
+
+        <h3 class="impl__h3">02 语义到图标：映射表，不是 if 分支</h3>
+        <p class="impl__p">
+          图标只跟 <code>type</code> 有关，与 <code>effect</code> / <code>size</code> 无关，
+          所以用一张静态映射表。业务可用 <code>icon</code> 覆盖图形而保留配色 ——
+          语义与表现依然分离。
+        </p>
+        <DocCode :code="codeIconMap" lang="ts" title="实现：图标映射" />
+
+        <h3 class="impl__h3">03 closable：只通知，不自己消失</h3>
+        <p class="impl__p">
+          组件<b>不维护"我是否可见"</b>，点关闭只 <code>emit('close')</code>，
+          由业务决定 <code>v-if</code> / <code>v-show</code> / 从数组移除。
+          内置内部 <code>visible</code> 会让"关闭前二次确认""关闭后可恢复"这类需求无法实现，
+          控制权应留在外部。
+        </p>
+        <DocCode :code="codeClosable" lang="ts" title="实现：关闭语义" />
+
+        <h3 class="impl__h3">04 布局：图标 / 内容 / 操作三段式</h3>
+        <p class="impl__p">
+          主体是三段 flex：图标 → 内容（<b><code>flex: 1</code></b> 撑开）→ 操作区。
+          内容必须能撑开，否则多行文案会把 action 挤到奇怪位置；
+          <code>center</code> 只改对齐方式，不引入新的 DOM 层级。
+        </p>
+        <DocCode :code="codeLayout" lang="vue" title="实现：三段布局" />
+
+        <h3 class="impl__h3">05 已知取舍</h3>
+        <ul class="impl__list">
+          <li><b>没有自动关闭</b>：Alert 是内联横幅，不像 Notice 那样定时消失。</li>
+          <li><b>没有动画</b>：关闭是立即移除，没有高度收起过渡。</li>
+          <li><b>无障碍不完整</b>：缺 <code>role="alert"</code> / <code>aria-live</code>，
+            动态出现的告警不会被读屏器主动播报。</li>
+          <li><b>effect="custom" 需要业务自己写全套颜色</b>，组件不提供部分覆盖（比如只改底色）。</li>
+        </ul>
+
+        <h3 class="impl__h3">06 面试速记</h3>
+        <dl class="impl__qa">
+          <dt>Q1 为什么把 type 和 effect 拆开？</dt>
+          <dd>语义与呈现正交：拆开后组合不需要枚举，新增语义色只加一个色相 token，四种呈现自动复用。</dd>
+          <dt>Q2 closable 为什么不做内部 visible？</dt>
+          <dd>会让组件自己消失，业务无法做二次确认或恢复；只 emit 才能把控制权留给外部。</dd>
+          <dt>Q3 内容区为什么必须 flex: 1？</dt>
+          <dd>多行文案时撑开中间段，避免操作区被挤到中间或换行错位。</dd>
+        </dl>
+      </KTabPane>
+    </KTab>
   </section>
 </template>
 
@@ -133,6 +198,68 @@ import customEffectCode from './demos/custom-effect.vue?raw'
     background: #6c5ce7;
     color: #fff;
     border-color: #6c5ce7;
+  }
+}
+
+.alert-demo__tabs {
+  margin-bottom: 24px;
+}
+
+.impl__h3 {
+  margin: 28px 0 10px;
+  padding-left: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+  border-left: 3px solid var(--k-color-primary);
+}
+
+.impl__p {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  line-height: 1.9;
+  color: var(--k-color-text);
+}
+
+.impl__list {
+  margin: 0 0 12px;
+  padding-left: 20px;
+
+  li {
+    margin: 6px 0;
+    font-size: 13.5px;
+    line-height: 1.9;
+  }
+}
+
+.impl__p code,
+.impl__list code,
+.impl__qa code {
+  padding: 1px 5px;
+  font-family: 'SFMono-Regular', Consolas, Menlo, monospace;
+  font-size: 12.5px;
+  color: var(--k-color-primary);
+  background: var(--k-color-bg-secondary);
+  border-radius: 4px;
+}
+
+.impl__qa {
+  margin: 0 0 12px;
+
+  dt {
+    margin-top: 14px;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.9;
+  }
+
+  dd {
+    margin: 4px 0 0;
+    padding-left: 12px;
+    font-size: 13.5px;
+    line-height: 1.9;
+    color: var(--k-color-text-secondary);
+    border-left: 2px solid var(--k-color-border);
   }
 }
 </style>

@@ -96,3 +96,48 @@ const overflowCount = computed(() =>
 
 <KTag closable onClose={(e) => { e.stopPropagation(); removeTag(value) }}>{label}</KTag>
 {overflowCount.value > 0 && <span class="k-select__tags-overflow">+{overflowCount.value}</span>}`
+
+/** 边界反转（flip）：判断依据与算法 —— 与 src/components/popper/index.tsx 一致 */
+export const codeFlip = `/* 1. 先量出四个方向各自还能放多少 */
+const space = {
+  top: rect.top,                // 触发器上方到视口顶
+  bottom: vh - rect.bottom,     // 触发器下方到视口底
+  left: rect.left,
+  right: vw - rect.right,
+}
+
+/* 2. 面板要占多少：面板尺寸 + 与触发器的间距 + 安全边距 */
+const need = ph + gap + margin
+
+/* 3. 三个分支的决策（flip 的核心） */
+const pickDirection = (a, b) => {
+  if (!placement.startsWith(a) && !placement.startsWith(b)) return
+  const current  = placement.startsWith(a) ? a : b
+  const opposite = current === a ? b : a
+  const curSpace = space[current]
+  const oppSpace = space[opposite]
+
+  if (curSpace < need && oppSpace >= need) {
+    // 分支 1：当前不够、对侧够 → 翻
+    placement = placement.replace(current, opposite)
+  } else if (curSpace < need && oppSpace > curSpace) {
+    // 分支 2：两边都不够，但对侧更宽敞 → 翻到更宽敞的一侧
+    placement = placement.replace(current, opposite)
+  }
+  // 分支 3：两边都够 → 保持不动（防抖关键）
+}
+
+pickDirection('bottom', 'top')
+pickDirection('left', 'right')
+
+/* 4. 翻转只改方向，不改对齐变体：
+   bottom-start 翻成 top-start 而不是 top，否则面板会横向跳位 */`
+
+/** 翻转之后仍可能放不下：靠边界夹取兜底 */
+export const codeClamp = `/* flip 解决「方向」，clamp 解决「位置」，两者必须配合：
+   只翻转不夹取，极窄屏下面板依然溢出视口 */
+if (left < margin) left = margin
+else if (left + pw > vw - margin) left = vw - margin - pw
+
+/* 夹取会让面板偏离触发器中心，此时箭头要单独偏移补偿，
+   保证「箭头仍然指着触发器」 */`

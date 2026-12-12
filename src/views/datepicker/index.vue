@@ -1,6 +1,11 @@
 <script setup lang="ts">
+import { ref } from "vue"
 import DemoBlock from '@/components/demo-block.vue'
 import APITable from '@/components/api-table/index.vue'
+import KTab from '@/components/tab/index'
+import KTabPane from '@/components/tab/pane'
+import DocCode from '@/components/doc-code.vue'
+import { codeType, codeRange, codeMultiple, codeFlip, codeClamp } from './impl-snippets'
 import { apiProps, apiEmits, apiSlots } from './api-data'
 
 import basicCode from './demos/basic.vue?raw'
@@ -32,12 +37,16 @@ import RenderDateDemo from './demos/render-date.tsx'
 import RenderDateLabelDemo from './demos/render-date-label.tsx'
 import TypesDemo from './demos/types.vue'
 import RangeDemo from './demos/range.vue'
+
+const tab = ref("demo")
 </script>
 
 <template>
   <section class="datepicker-demo">
     <h1>DatePicker 组件用例</h1>
     <p>基于 KInput + KPopper + KDatePickerPane 拼装。支持 v-model 双向绑定、日期范围限制、可清除等。</p>
+    <KTab v-model="tab" class="dpane-demo__tabs">
+      <KTabPane k="demo" label="组件用例">
 
     <DemoBlock title="基础用法" description="v-model 双向绑定，支持默认选中" :code="basicCode">
       <BasicDemo />
@@ -100,6 +109,87 @@ import RangeDemo from './demos/range.vue'
       <h2>API</h2>
       <APITable :props="apiProps" :emits="apiEmits" :slots="apiSlots" />
     </section>
+
+      </KTabPane>
+
+      <KTabPane k="impl" label="实现原理">
+
+        <h3 class="impl__h3">01 一个面板，五种粒度</h3>
+        <p class="impl__p">
+          <code>date / week / month / year / quarter</code> 共用一套面板，
+          由 <code>type</code> 决定渲染哪种子面板、输出什么格式。
+          取值语义不同（年的值是年份数字、月是年月索引、日是天），
+          所以没有做成「一个 format 字符串搞定」。
+        </p>
+        <DocCode :code="codeType" lang="ts" title="实现：粒度与取值" />
+
+        <h3 class="impl__h3">02 范围选择：两个月面板联动</h3>
+        <p class="impl__p">
+          范围模式渲染两个月面板，右面板 = 左面板 + 1 个月；
+          左面板翻月时右面板跟着走。并非所有类型都支持范围（周、季度暂不纳入）。
+        </p>
+        <DocCode :code="codeRange" lang="ts" title="实现：双面板联动" />
+
+        <h3 class="impl__h3">03 多选：判重精度必须跟着类型走</h3>
+        <p class="impl__p">
+          多选用 <code>values</code> 数组且与 <code>range</code> 互斥。
+          判重时按类型分别用 <code>isSame(…, 'month' | 'year' | 'day')</code> ——
+          精度搞错的话「2026-02」会被当成和「2026-02-01」相同。
+        </p>
+        <DocCode :code="codeMultiple" lang="ts" title="实现：多选判重" />
+        <h3 class="impl__h3">附：边界反转（flip）的判断依据与算法</h3>
+        <p class="impl__p">
+          面板靠近视口边缘要不要翻到对侧，不是一个 if 能拍出来的。
+          Popper 的做法是<b>先量四个方向的可用空间，再和「面板需要占的空间」比较</b>，
+          然后走三个分支。
+        </p>
+        <p class="impl__p">
+          判断依据：<code>space[dir]</code> 是该方向从触发器边缘到视口边缘的距离，
+          <code>need = 面板高度 + gap + margin</code>，两者比较决定翻不翻。
+        </p>
+        <DocCode :code="codeFlip" lang="ts" title="算法：三支决策" />
+        <ul class="impl__list">
+          <li><b>分支 1</b>：当前方向不够、对侧够 → 翻（最常见）；</li>
+          <li><b>分支 2</b>：两侧都不够但对侧更宽敞 → 也翻，至少露出更多内容，
+            好过死挤在窄边；</li>
+          <li><b>分支 3</b>：两侧都够 → <b>不动</b>。这是<b>防抖关键</b>：
+            没有它，临界位置会随 1px 滚动来回翻，视觉上疯狂跳动。</li>
+        </ul>
+        <p class="impl__p">
+          细节：翻转只改方向、<b>不改对齐变体</b> ——
+          <code>bottom-start</code> 翻成 <code>top-start</code> 而不是 <code>top</code>，
+          否则面板会横向跳位。
+        </p>
+        <p class="impl__p">
+          翻转解决「朝哪边」，<b>夹取（clamp）解决「落在哪」</b>，两者必须配合：
+          只翻转不夹取，极窄屏下面板依然会溢出。
+        </p>
+        <DocCode :code="codeClamp" lang="ts" title="兜底：夹取与箭头补偿" />
+
+
+
+        <h3 class="impl__h3">04 已知取舍</h3>
+        <ul class="impl__list">
+          <li><b>单选与多选是两套字段</b>（<code>modelValue</code> / <code>values</code>），
+            混用会留下脏状态。</li>
+          <li><b>周 / 季度不支持范围选择</b>，语义与 UI 都不好对齐。</li>
+          <li><b>没有时区处理</b>：一律按本地时区，跨时区业务需要自己转换。</li>
+          <li><b>面板未内建虚拟化</b>：年份选择跨度很大时（如 year 面板一次列 12 个）尚可，
+            但十年视图需要自行控制。</li>
+        </ul>
+
+        <h3 class="impl__h3">05 面试速记</h3>
+        <dl class="impl__qa">
+          <dt>Q1 日期选择器怎么统一处理五种粒度？</dt>
+          <dd>一个面板按 type 切换子面板与取值/格式映射；不能只靠 format 字符串，因为 week/quarter 语义不同。</dd>
+          <dt>Q2 范围选择的两个面板怎么联动？</dt>
+          <dd>右面板固定为左面板 + 1 个月，左面板翻月时同步右面板；不支持的类型直接禁用范围模式。</dd>
+          <dt>Q3 多选判重为什么要按类型？</dt>
+          <dd>不同粒度的「相等」定义不同（同年/同月/同天），精度错了会把不同日期当成同一个。</dd>
+        </dl>
+
+      </KTabPane>
+    </KTab>
   </section>
 </template>
 
@@ -132,6 +222,68 @@ import RangeDemo from './demos/range.vue'
       font-size: 20px;
       font-weight: 600;
     }
+  }
+}
+
+.dpane-demo__tabs {
+  margin-bottom: 24px;
+}
+
+.impl__h3 {
+  margin: 28px 0 10px;
+  padding-left: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+  border-left: 3px solid var(--k-color-primary);
+}
+
+.impl__p {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  line-height: 1.9;
+  color: var(--k-color-text);
+}
+
+.impl__list {
+  margin: 0 0 12px;
+  padding-left: 20px;
+
+  li {
+    margin: 6px 0;
+    font-size: 13.5px;
+    line-height: 1.9;
+  }
+}
+
+.impl__p code,
+.impl__list code,
+.impl__qa code {
+  padding: 1px 5px;
+  font-family: 'SFMono-Regular', Consolas, Menlo, monospace;
+  font-size: 12.5px;
+  color: var(--k-color-primary);
+  background: var(--k-color-bg-secondary);
+  border-radius: 4px;
+}
+
+.impl__qa {
+  margin: 0 0 12px;
+
+  dt {
+    margin-top: 14px;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.9;
+  }
+
+  dd {
+    margin: 4px 0 0;
+    padding-left: 12px;
+    font-size: 13.5px;
+    line-height: 1.9;
+    color: var(--k-color-text-secondary);
+    border-left: 2px solid var(--k-color-border);
   }
 }
 </style>

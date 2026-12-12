@@ -5,7 +5,7 @@ import APITable from '@/components/api-table/index.vue'
 import KTab from '@/components/tab/index'
 import KTabPane from '@/components/tab/pane'
 import DocCode from '@/components/doc-code.vue'
-import { codeLabelCache, codeComposition, codeRemote, codeKeyboard, codeTags } from './impl-snippets'
+import { codeLabelCache, codeComposition, codeRemote, codeKeyboard, codeTags, codeFlip, codeClamp } from './impl-snippets'
 import { apiProps, apiEmits, apiSlots } from './api-data'
 
 // 用 ?raw 导入各用例源码
@@ -145,6 +145,36 @@ const tab = ref("demo")
           否则会冒泡到外层、顺带把下拉打开。
         </p>
         <DocCode :code="codeTags" lang="vue" title="实现：多选标签" />
+        <h3 class="impl__h3">附：边界反转（flip）的判断依据与算法</h3>
+        <p class="impl__p">
+          面板靠近视口边缘要不要翻到对侧，不是一个 if 能拍出来的。
+          Popper 的做法是<b>先量四个方向的可用空间，再和「面板需要占的空间」比较</b>，
+          然后走三个分支。
+        </p>
+        <p class="impl__p">
+          判断依据：<code>space[dir]</code> 是该方向从触发器边缘到视口边缘的距离，
+          <code>need = 面板高度 + gap + margin</code>，两者比较决定翻不翻。
+        </p>
+        <DocCode :code="codeFlip" lang="ts" title="算法：三支决策" />
+        <ul class="impl__list">
+          <li><b>分支 1</b>：当前方向不够、对侧够 → 翻（最常见）；</li>
+          <li><b>分支 2</b>：两侧都不够但对侧更宽敞 → 也翻，至少露出更多内容，
+            好过死挤在窄边；</li>
+          <li><b>分支 3</b>：两侧都够 → <b>不动</b>。这是<b>防抖关键</b>：
+            没有它，临界位置会随 1px 滚动来回翻，视觉上疯狂跳动。</li>
+        </ul>
+        <p class="impl__p">
+          细节：翻转只改方向、<b>不改对齐变体</b> ——
+          <code>bottom-start</code> 翻成 <code>top-start</code> 而不是 <code>top</code>，
+          否则面板会横向跳位。
+        </p>
+        <p class="impl__p">
+          翻转解决「朝哪边」，<b>夹取（clamp）解决「落在哪」</b>，两者必须配合：
+          只翻转不夹取，极窄屏下面板依然会溢出。
+        </p>
+        <DocCode :code="codeClamp" lang="ts" title="兜底：夹取与箭头补偿" />
+
+
 
         <h3 class="impl__h3">06 已知取舍</h3>
         <ul class="impl__list">

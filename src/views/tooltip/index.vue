@@ -14,6 +14,8 @@ import {
   codeArrow,
   codeAlwaysClosable,
   codeTransition,
+  codeFlip,
+  codeClamp,
 } from './impl-snippets'
 
 import BasicDemo from './demos/basic.vue'
@@ -290,6 +292,28 @@ const tab = ref('demo')
         <DocCode :code="codeArrow" lang="ts" title="实现：箭头偏移与夹取" />
 
         <!-- ==================== 07 动画 ==================== -->
+        <h3 class="impl__h3">附：边界反转（flip）的判断依据与算法</h3>
+        <p class="impl__p">
+          面板靠近视口边缘要不要翻到对侧，不是一个 if 能拍出来的。
+          Popper 的做法是<b>先量四个方向的可用空间，再和「面板需要占的空间」比较</b>，然后走三个分支。
+        </p>
+        <p class="impl__p">
+          判断依据：<code>space[dir]</code> 是该方向从触发器边缘到视口边缘的距离，
+          <code>need = 面板高度 + gap + margin</code>，两者比较决定翻不翻。
+        </p>
+        <DocCode :code="codeFlip" lang="ts" title="算法：三支决策" />
+        <ul class="impl__list">
+          <li><b>分支 1</b>：当前方向不够、对侧够 → 翻（最常见）；</li>
+          <li><b>分支 2</b>：两侧都不够但对侧更宽敞 → 也翻，至少露出更多内容；</li>
+          <li><b>分支 3</b>：两侧都够 → <b>不动</b>。这是<b>防抖关键</b>：否则临界位置会随 1px 滚动来回翻。</li>
+        </ul>
+        <p class="impl__p">
+          细节：翻转只改方向、<b>不改对齐变体</b>（<code>bottom-start</code> → <code>top-start</code>），
+          否则面板会横向跳位。另外 flip 解决「朝哪边」、<b>clamp 解决「落在哪」</b>，两者必须配合。
+        </p>
+        <DocCode :code="codeClamp" lang="ts" title="兜底：夹取与箭头补偿" />
+
+
         <h3 class="impl__h3">07 动画：缩放原点要跟着方位走</h3>
         <p class="impl__p">
           Tooltip 用的是「缩放 + 淡入」。关键不在于动画本身，而在于
