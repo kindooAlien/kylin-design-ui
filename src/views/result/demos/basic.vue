@@ -24,6 +24,11 @@ import KResult from '@/components/result/index'
       title="提交失败"
       sub-title="服务器开小差了，请稍后重试"
     />
+    <KResult
+      icon="loading"
+      title="处理中"
+      sub-title="正在提交审批，请稍候…"
+    />
   </div>
 </template>
 

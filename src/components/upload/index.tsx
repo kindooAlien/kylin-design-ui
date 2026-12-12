@@ -12,7 +12,6 @@ import KIcon from '@/components/icon/index'
 import KImage from '@/components/image/index'
 import KProgress from '@/components/progress/index'
 import KResult from '@/components/result/index'
-import KLoading from '@/components/loading/index'
 import KButton from '@/components/button/index'
 import { ajax } from './ajax'
 import {
@@ -755,15 +754,12 @@ export default defineComponent({
             {{ extra: () => <KButton size="small" type="warning" onClick={onRetry}>重新上传</KButton> }}
           </KResult>
         ) : uploadState.value === 'uploading' ? (
-          <KResult class={e('result')} title={`正在上传…（${uploadPercent.value}%）`}>
-            {{
-              icon: () => (
-                <div class={e('result-loading')}>
-                  <KLoading local modelValue={true} type="primary" size={28} background="transparent" />
-                </div>
-              ),
-              extra: () => <KButton size="small" type="primary" onClick={onCancel}>取消上传</KButton>,
-            }}
+          <KResult
+            class={e('result')}
+            icon="loading"
+            title={`正在上传…（${uploadPercent.value}%）`}
+          >
+            {{ extra: () => <KButton size="small" type="primary" onClick={onCancel}>取消上传</KButton> }}
           </KResult>
         ) : (
           <div class={e('dragger-inner')}>

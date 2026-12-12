@@ -8,6 +8,14 @@
   text-align: center;
 
   &__icon {
+    /* KLoading 的 local 模式是 position: absolute; inset: 0，
+       这里必须有定位上下文，否则菊花会铺满整块容器（看起来像全屏 loading） */
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
     line-height: 1;
     /* 五种语义状态色（iconfont 图标用 currentColor） */
     color: var(--k-color-info);

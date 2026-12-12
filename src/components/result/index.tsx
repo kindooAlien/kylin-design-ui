@@ -10,11 +10,12 @@
 import { defineComponent, computed, type PropType } from "vue";
 import { createBem } from "@/utils/create-bem";
 import KIcon from "@/components/icon/index";
+import KLoading from "@/components/loading/index";
 import "./index.scss";
 
 const [b, e, m] = createBem("k-result");
 
-export type KResultIcon = "success" | "warning" | "info" | "error" | "primary";
+export type KResultIcon = "success" | "warning" | "info" | "error" | "primary" | "loading";
 
 /** 语义状态 → iconfont 图标名（带填充的圆底图标） */
 const ICON_MAP: Record<KResultIcon, string> = {
@@ -23,12 +24,13 @@ const ICON_MAP: Record<KResultIcon, string> = {
   info: "prompt-filling",
   error: "error",
   primary: "prompt-filling",
+  loading: "prompt-filling",  // 实际渲染走 KLoading 分支，这里只为满足类型
 };
 
 export default defineComponent({
   name: "KResult",
   props: {
-    /** 图标类型：success / warning / info / error / primary，也可用 icon 插槽完全自定义 */
+    /** 图标类型：success / warning / info / error / primary / loading，也可用 icon 插槽完全自定义 */
     icon: { type: String as PropType<KResultIcon>, default: "info" },
     /** 自定义图标颜色（任意 CSS 颜色值），设置后覆盖 icon 语义色的默认取色 */
     color: { type: String, default: undefined },
@@ -47,6 +49,15 @@ export default defineComponent({
       props.color ? { color: props.color } : undefined,
     );
     const renderIcon = () => {
+      /* loading：用 KLoading 菊花代替语义图标，供「处理中」这类结果页复用，
+         不自绘 spinner（旋转动画、颜色、尺寸都走 KLoading 的既有实现） */
+      if (props.icon === "loading" && !slots.icon) {
+        return (
+          <div class={[e("icon"), m("primary", true)]} style={iconStyle.value}>
+            <KLoading local modelValue={true} type="primary" size={40} background="transparent" />
+          </div>
+        );
+      }
       if (slots.icon) {
         return (
           <div class={e("icon")} style={iconStyle.value}>
